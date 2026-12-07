@@ -165,15 +165,21 @@ select.ci.tg{width:auto;max-width:64px;padding:1px 4px;-webkit-appearance:none;a
 @media (min-width:900px){
  .wrap:has(.sgrid.open){max-width:1500px}
  .sgrid.open{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px;align-items:start}
- .sgrid.open .sr{display:flex;position:sticky;top:68px;height:calc(100vh - 80px);margin:14px 14px 0 0}
+ .sgrid.open .sr{display:flex;position:sticky;top:68px;height:calc(100vh - 148px);margin:14px 14px 0 0}
 }
 @media (max-width:899px){
  .cvsw{display:flex;gap:6px;position:sticky;top:60px;z-index:4;background:var(--dk);padding:8px 14px}
  .cvsw button{flex:1;height:38px;border-radius:19px;border:1px solid var(--dkline);background:transparent;color:var(--dkink);font-weight:700}
  .cvsw button.on{background:var(--gold);border-color:var(--gold);color:var(--dk)}
  .sgrid.open .sl{display:none}
- .sgrid.open .sr{display:flex;height:calc(100vh - 118px);margin:0 8px}
+ .sgrid.open .sr{display:flex;height:calc(100vh - 186px);margin:0 8px}
 }
+/* 排練模式：上一首／下一首固定在畫面底部 */
+.snav{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;align-items:center;gap:8px;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:var(--dk);border-top:1px solid var(--dkline)}
+.snav button{flex:1;height:48px;border-radius:12px;border:1px solid var(--dkline);background:var(--dk3);color:var(--dkink);font-size:17px;font-weight:700}
+.snav button[disabled]{opacity:.35}
+.snav span{min-width:48px;text-align:center;color:var(--dksub);font-size:13px}
+.dark .wrap{padding-bottom:96px}
 .aibox{margin-top:10px;border:1px dashed #8B7CF6;border-radius:10px;padding:10px;background:#1B1830}
 @media (max-width:560px){.tr{grid-template-columns:80px 32px 46px minmax(0,1fr)}.tr>.nc{grid-column:2/-1;border-left:0!important;padding-top:0}.tr.th>.nc{display:none}.tr>.nc:empty{display:none}}
 </style>
@@ -244,7 +250,7 @@ function render(){
     if(k){const b=[...document.querySelectorAll('[data-key]')].find(x=>x.dataset.key===k);if(b){b.focus({preventScroll:true});try{if(s1!=null)b.setSelectionRange(s1,s2);}catch(_){}}}
     grow();}
   else{const P=songParts();if(!P){app.innerHTML=viewSvc();return;}
-    if(S._sk===P.key&&$('#sHead')){$('#sHead').innerHTML=P.head;$('#vidCtl').innerHTML=P.ctl;$('#sSec').innerHTML=P.sec;$('#sBody').innerHTML=P.body;$('#cvsw').innerHTML=P.sw;$('#sGrid').className=P.gcls;const sc=$('#sChart');if(sc.dataset.k!==P.ck){sc.innerHTML=P.chart;sc.dataset.k=P.ck;}else if($('#cwarnBox'))$('#cwarnBox').innerHTML=P.warn;grow();return;}
+    if(S._sk===P.key&&$('#sHead')){$('#sHead').innerHTML=P.head;$('#snav').innerHTML=P.nav;$('#vidCtl').innerHTML=P.ctl;$('#sSec').innerHTML=P.sec;$('#sBody').innerHTML=P.body;$('#cvsw').innerHTML=P.sw;$('#sGrid').className=P.gcls;const sc=$('#sChart');if(sc.dataset.k!==P.ck){sc.innerHTML=P.chart;sc.dataset.k=P.ck;}else if($('#cwarnBox'))$('#cwarnBox').innerHTML=P.warn;grow();return;}
     S._sk=P.key;app.innerHTML=P.full;afterSong();grow();}
   if(S.view==='svc'&&S.edit&&!S.songs&&!S._ls){S._ls=1;run('listSongs').then(x=>{S.songs=x;S._ls=0;render();}).catch(()=>S._ls=0);}
 }
@@ -319,8 +325,7 @@ function songParts(){
   const inp=(tab,id,f,v,ph,st)=>`<input class="f" data-tab="${tab}" data-id="${esc(id)}" data-field="${f}" value="${esc(v)}" placeholder="${esc(ph||'')}" style="${st||''}">`;
   const shell=`<div class="dark ${E?'editing':''}">`+topBar(`第 ${S.idx+1} 首 / 共 ${n} 首`,'toSvc')+'<div class="wrap">';
   let h='';
-  h+=`<div class="sec"><div class="row"><button class="btn" data-act="prev" ${S.idx?'':'disabled'}>‹ 上一首</button><span class="grow"></span><button class="btn" data-act="next" ${nx?'':'disabled'}>下一首 ›</button></div>
-  <h1 style="margin:14px 0 2px;font-size:28px">${esc(it.song.歌名)}</h1><div class="muted">${nx?'下一首：'+esc(nx.song.歌名)+'（'+esc(nx.q.調性||'?')+'）':'最後一首'}</div></div>`;
+  h+=`<div class="sec"><h1 style="margin:4px 0 2px;font-size:28px">${esc(it.song.歌名)}</h1><div class="muted">${nx?'下一首：'+esc(nx.song.歌名)+'（'+esc(nx.q.調性||'?')+'）':'最後一首'}</div></div>`;
   // 調性
   h+=`<div class="sec"><div class="card">${E?`<div class="row"><span class="muted" style="width:60px">調性</span>${inp('曲序',q.曲序ID,'調性',q.調性,'例如 E 或 Eb-F','flex:1')}<span class="muted" style="width:40px;text-align:right">速度</span>${inp('曲序',q.曲序ID,'速度',q.速度,'BPM','width:80px')}</div><div class="muted" style="margin-top:6px">和弦請用這場的調性（${esc(q.調性||'未填')}）輸入，看的人再自己轉調。</div>`
    :`<div class="row"><span class="muted grow">調性${q.調性?'（原定 '+esc(q.調性)+'）':''}</span><button class="keybtn" data-act="shift" data-v="-1" aria-label="降半音">−</button><span class="keycur">${esc(key||'?')}</span><button class="keybtn" data-act="shift" data-v="1" aria-label="升半音">＋</button>${sh?'<button class="btn" data-act="shift" data-v="0">原調</button>':''}</div>
@@ -331,6 +336,7 @@ function songParts(){
   const col=nm=>/^chorus|副/i.test(nm)?'#7FB2FF':/^bridge|橋/i.test(nm)?'#F29CC8':/^inter|間奏/i.test(nm)?'#9BE3BE':/^pre/i.test(nm)?'#B4A8FF':'#8B98A5';
   const short=nm=>/^chorus/i.test(nm)?'C':/^bridge/i.test(nm)?'B':/^inter/i.test(nm)?'I':/^intro/i.test(nm)?'In':/^pre/i.test(nm)?'P':/^verse/i.test(nm)?'V':String(nm).slice(0,1);
   h+=`<div class="sec"><div class="muted" style="margin-bottom:6px">結構（寬度 = 小節數）</div><div class="struct">${it.sections.map(p=>`<div title="${esc(p.段落名)}" style="flex:${(+String(p.小節數).split('+').reduce((a,b)=>+a+ +b,0))||4} 1 0;background:${col(p.段落名)}">${esc(short(p.段落名))}</div>`).join('')}</div></div>`;
+  const navH=`<button data-act="prev" ${S.idx?'':'disabled'}>‹ 上一首</button><span>${S.idx+1} / ${n}</span><button data-act="next" ${nx?'':'disabled'}>${nx?'下一首 ›':'最後一首'}</button>`;
   const headH=h;h='';
   const ctl=`${cur?`<div class="row" style="margin-top:8px;flex-wrap:wrap"><button class="btn" data-act="rate">${S.rate===0.75?'0.75 倍速':'正常速度'}</button><button class="btn" data-act="loopA">${S.loopA!=null?'A '+fmtT(S.loopA):'設 A 點'}</button><button class="btn" data-act="loopB">${S.loopB!=null?'B '+fmtT(S.loopB):'設 B 點'}</button>${S.loopA!=null?'<button class="btn" data-act="loopX">取消循環</button>':''}</div>`:''}
    ${off?'<div class="warn">段落時間點是依「本次版本」標的，這個版本不能點段落跳轉。</div>':''}
@@ -377,7 +383,7 @@ function songParts(){
   const secH=h;h=_below;
   if(nx)h+=`<div class="sec"><div class="card"><b style="font-size:13px;color:var(--dksub)">接下一首・${esc(baseKey(q.調性)||'?')} → ${esc(baseKey(nx.q.調性)||'?')}</b><div style="margin-top:6px">${E?inp('曲序',q.曲序ID,'接下一首',q.接下一首,'怎麼接到下一首'):`<span class="ntext">${esc(q.接下一首||'還沒寫銜接方式')}</span>`}</div></div></div>`;
   const CH=chartPane(it,sh);
-  return {key:[d.service.聚會ID,S.idx,cur,E,it.videos.length].join('|'),head:headH,ctl,sec:secH,body:h,sw:CH.sw,gcls:CH.gcls,chart:CH.html,ck:CH.k,warn:CH.warn,full:shell+'<div id="cvsw" class="cvsw">'+CH.sw+'</div><div id="sGrid" class="'+CH.gcls+'"><div class="sl"><div id="sHead">'+headH+'</div><div id="sSec">'+secH+'</div>'+slot+'<div id="sBody">'+h+'</div></div><div class="sr" id="sChart" data-k="'+esc(CH.k)+'">'+CH.html+'</div></div></div></div>'};
+  return {key:[d.service.聚會ID,S.idx,cur,E,it.videos.length].join('|'),nav:navH,head:headH,ctl,sec:secH,body:h,sw:CH.sw,gcls:CH.gcls,chart:CH.html,ck:CH.k,warn:CH.warn,full:shell+'<div id="cvsw" class="cvsw">'+CH.sw+'</div><div id="sGrid" class="'+CH.gcls+'"><div class="sl"><div id="sHead">'+headH+'</div><div id="sSec">'+secH+'</div>'+slot+'<div id="sBody">'+h+'</div></div><div class="sr" id="sChart" data-k="'+esc(CH.k)+'">'+CH.html+'</div></div></div><div class="snav" id="snav">'+navH+'</div></div>'};
 }
 function viewSong(){const P=songParts();return P?P.full:viewSvc();}
 
