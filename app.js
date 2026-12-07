@@ -15,9 +15,9 @@
 
   /* 主頁上的功能卡片 */
   window.YH_TOOLS = [
-    { page: 'setlist', icon: '📋', name: '曲序', desc: '每場聚會的曲序、調性、段落和各樂器提醒，還有排練模式' },
-    { page: 'pick', icon: '🎵', name: '選歌小幫手', desc: '查歌唱過幾次、常用調，把 LINE 歌單整理成曲序' },
-    { page: 'charts', icon: '🎼', name: '找譜區', desc: '依歌名、創作單位、專輯找譜；和弦譜、鋼琴、吉他、Bass、鼓譜分開放' }
+    { page: 'setlist', icon: '📋', name: '曲序', desc: '每場的歌、調性，還有排練模式' },
+    { page: 'pick', icon: '🎵', name: '選歌小幫手', desc: '查唱過幾次、常用調' },
+    { page: 'charts', icon: '🎼', name: '找譜區', desc: '依歌名或樂器找譜' }
   ];
   window.ROOT = ROOT;
 
