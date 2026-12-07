@@ -149,34 +149,37 @@
   }
   function e_(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function gateHtml(kind, note) {
-    var box = '<div style="font-family:\'Noto Sans TC\',\'PingFang TC\',system-ui,sans-serif;max-width:520px;margin:0 auto;padding:40px 22px 60px;line-height:1.7;color:#14202B">';
-    var h = '<div style="font-size:24px;font-weight:700;margin-bottom:8px">YHCH 敬拜・樂手網站</div>';
-    if (kind === 'tooMany') return box + h + '<div style="font-size:17px;color:#5B6875">' + e_(note) + '</div></div>';
-    if (kind === 'msg') return box + h + '<div style="font-size:17px;color:#5B6875">' + e_(note) + '</div></div>';
-    var chip = 'display:inline-flex;align-items:center;gap:4px;padding:8px 14px;border:1px solid #CBD3DB;border-radius:20px;font-size:15px;cursor:pointer;background:#fff';
-    var inp = 'width:100%;font-size:16px;padding:10px 12px;border:1px solid #CBD3DB;border-radius:10px;margin-top:4px;box-sizing:border-box';
+    /* 跟網站新風格一致：米白底、細線、方角、明體標題、青綠主色 */
+    var box = '<div style="font-family:-apple-system,BlinkMacSystemFont,\'PingFang TC\',\'Noto Sans TC\',system-ui,sans-serif;max-width:560px;margin:0 auto;padding:48px 22px 64px;line-height:1.75;color:#1A1A1A;font-size:17px">';
+    var h = '<div style="font-family:\'Noto Serif TC\',\'Songti TC\',serif;font-size:30px;font-weight:500;letter-spacing:.12em">YHCH 敬拜</div>' +
+      '<div style="width:96px;height:4px;margin:14px 0 18px;background:linear-gradient(90deg,#0F7C73 0 33.3%,#D2583F 33.3% 66.6%,#C99327 66.6%)"></div>';
+    var sub = 'font-size:16px;color:#5C5953';
+    if (kind === 'tooMany' || kind === 'msg') return box + h + '<div style="' + sub + '">' + e_(note) + '</div></div>';
+    var lab = 'display:block;font-size:14px;color:#5C5953;letter-spacing:.12em;margin-top:22px';
+    var inp = 'display:block;width:100%;font-size:17px;min-height:46px;padding:6px 2px;border:0;border-bottom:1px solid #B9B5AC;border-radius:0;background:transparent;color:#1A1A1A;margin-top:2px;box-sizing:border-box;outline:0;font-family:inherit';
+    var chip = 'display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border:1px solid #B9B5AC;border-radius:0;font-size:16px;cursor:pointer;background:transparent';
     return box + h +
-      '<div style="font-size:15px;color:#5B6875">這個網站只開放給永和禮拜堂敬拜團同工。<br>已經有個人連結的話，直接點那條連結就好。</div>' +
-      (note ? '<div style="margin-top:12px;padding:10px 12px;border-radius:10px;background:#FEF3C7;color:#92400E;font-size:14px">' + e_(note) + '</div>' : '') +
-      '<form id="yhApply" style="margin-top:22px;background:#fff;border:1px solid #DCE2E8;border-radius:14px;padding:18px" novalidate>' +
-      '<div style="font-size:18px;font-weight:700;margin-bottom:10px">申請使用</div>' +
-      '<label style="display:block;font-size:14px;font-weight:700">名字<input name="name" maxlength="20" autocomplete="name" style="' + inp + '"></label>' +
-      '<label style="display:block;font-size:14px;font-weight:700;margin-top:12px">信箱（審核通過會把個人連結寄到這裡）<input name="email" type="email" maxlength="80" autocomplete="email" inputmode="email" style="' + inp + '"></label>' +
-      '<div style="font-size:14px;font-weight:700;margin-top:12px">負責什麼（可以多選）</div>' +
-      '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:6px">' + INSTS.map(function (x) {
-        return '<label style="' + chip + '"><input type="checkbox" name="inst" value="' + e_(x) + '">' + e_(x) + '</label>';
+      '<div style="' + sub + '">樂手網站只開放給永和禮拜堂敬拜團同工。<br>填好下面的申請，孟軒審核通過後，會把你的個人連結寄到信箱。</div>' +
+      (note ? '<div style="margin-top:16px;padding:12px 14px;border-left:3px solid #C24E36;color:#7A2E1F;font-size:15px">' + e_(note) + '</div>' : '') +
+      '<form id="yhApply" style="margin-top:30px" novalidate>' +
+      '<div style="font-size:14px;color:#5C5953;letter-spacing:.2em;padding-bottom:10px;border-bottom:1px solid #1A1A1A">申請使用</div>' +
+      '<label style="' + lab + '">名字<input name="name" maxlength="20" autocomplete="name" style="' + inp + '"></label>' +
+      '<label style="' + lab + '">信箱（個人連結會寄到這裡）<input name="email" type="email" maxlength="80" autocomplete="email" inputmode="email" style="' + inp + '"></label>' +
+      '<div style="' + lab + '">負責什麼（可以多選）</div>' +
+      '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">' + INSTS.map(function (x) {
+        return '<label style="' + chip + '"><input type="checkbox" name="inst" value="' + e_(x) + '" style="accent-color:#0F7C73;width:18px;height:18px;margin:0">' + e_(x) + '</label>';
       }).join('') + '</div>' +
-      '<input name="other" maxlength="20" placeholder="選「其他」的話寫在這裡" style="' + inp + ';display:none">' +
+      '<input name="other" maxlength="20" placeholder="選「其他」的話寫在這裡" style="' + inp + ';display:none;margin-top:12px">' +
       '<input name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px">' +
-      '<div id="yhErr" style="color:#B91C1C;font-size:14px;margin-top:10px"></div>' +
-      '<button style="margin-top:12px;width:100%;font-size:17px;font-weight:700;padding:12px;border:0;border-radius:12px;background:#1D4ED8;color:#fff">送出申請</button>' +
+      '<div id="yhErr" style="color:#B3261E;font-size:15px;margin-top:14px"></div>' +
+      '<button style="margin-top:14px;width:100%;min-height:52px;font-size:17px;letter-spacing:.16em;border:1px solid #0F7C73;border-radius:0;background:#0F7C73;color:#fff;font-family:inherit;cursor:pointer">送出申請</button>' +
       '</form></div>';
   }
   function bindApply() {
     var f = document.getElementById('yhApply'); if (!f) return;
     f.addEventListener('change', function () {
       var o = f.querySelector('input[value="其他"]').checked; f.other.style.display = o ? 'block' : 'none';
-      [].forEach.call(f.querySelectorAll('input[name=inst]'), function (c) { c.parentNode.style.borderColor = c.checked ? '#1D4ED8' : '#CBD3DB'; c.parentNode.style.background = c.checked ? '#EEF3FF' : '#fff'; });
+      [].forEach.call(f.querySelectorAll('input[name=inst]'), function (c) { c.parentNode.style.borderColor = c.checked ? '#0F7C73' : '#B9B5AC'; c.parentNode.style.background = c.checked ? '#E6F2F0' : 'transparent'; });
     });
     f.addEventListener('submit', function (ev) {
       ev.preventDefault();
@@ -188,7 +191,7 @@
       if (!inst.length && !o.other) { err.textContent = '請選負責什麼（選「其他」的話請寫一下）'; return; }
       err.textContent = ''; btn.disabled = true; btn.textContent = '送出中…';
       post({ name: 'apply', args: [o] }).then(function () {
-        f.outerHTML = '<div style="margin-top:22px;background:#ECFDF5;border:1px solid #A7F3D0;border-radius:14px;padding:18px;font-size:16px">申請送出了。<br>孟軒審核通過後，會把你的個人連結寄到 <b>' + e_(o.email) + '</b>。收到信用手機點開就能用。</div>';
+        f.outerHTML = '<div style="margin-top:30px;border-top:4px solid #0F7C73;border-bottom:1px solid #D9D6CF;padding:20px 2px;font-size:17px">申請送出了。<br>孟軒審核通過後，會把你的個人連結寄到 <b>' + e_(o.email) + '</b>。收到信用手機點開就能用。</div>';
       }, function (e) { err.textContent = e.message.replace(/^.*?：/, function (m) { return /NEED_KEY|TOO_MANY/.test(m) ? '' : m; }); btn.disabled = false; btn.textContent = '送出申請'; });
     });
   }
