@@ -179,6 +179,9 @@ select.ci.tg{width:auto;max-width:64px;padding:1px 4px;-webkit-appearance:none;a
 .snav button{flex:1;height:48px;border-radius:12px;border:1px solid var(--dkline);background:var(--dk3);color:var(--dkink);font-size:17px;font-weight:700}
 .snav button[disabled]{opacity:.35}
 .snav span{min-width:48px;text-align:center;color:var(--dksub);font-size:13px}
+/* 分享曲序按鈕（聚會頁標題下方，小小一顆） */
+.svcact{display:flex;gap:8px;margin-top:10px}
+.svcact button{font:inherit;font-size:13px;font-weight:700;padding:6px 12px;border-radius:16px;border:1px solid var(--line);background:#fff;color:#33414E;cursor:pointer}
 .dark .wrap{padding-bottom:96px}
 .aibox{margin-top:10px;border:1px dashed #8B7CF6;border-radius:10px;padding:10px;background:#1B1830}
 @media (max-width:560px){.tr{grid-template-columns:80px 32px 46px minmax(0,1fr)}.tr>.nc{grid-column:2/-1;border-left:0!important;padding-top:0}.tr.th>.nc{display:none}.tr>.nc:empty{display:none}}
@@ -272,7 +275,7 @@ function viewSvc(){
   const inp=(tab,id,f,v,ph,st)=>`<input class="f" data-tab="${tab}" data-id="${esc(id)}" data-field="${f}" value="${esc(v)}" placeholder="${esc(ph||'')}" style="${st||''}">`;
   let h=topBar(fmtDate(s.日期)+' '+s.類型,'toList')+'<div class="wrap'+(E?' wide':'')+'">';
   h+=`<div class="sec"><div class="card">${E?`<div class="row" style="flex-wrap:wrap">${inp('聚會',s.聚會ID,'日期',s.日期,'yyyy-mm-dd','flex:1 1 130px')}${inp('聚會',s.聚會ID,'類型',s.類型,'類型','flex:1 1 110px')}${inp('聚會',s.聚會ID,'團別',s.團別,'團別','flex:0 1 80px')}<select class="f" data-tab="聚會" data-id="${esc(s.聚會ID)}" data-field="狀態" style="flex:0 1 90px">${['草稿','定稿'].map(x=>`<option ${x===s.狀態?'selected':''}>${x}</option>`).join('')}</select></div><div style="margin-top:8px">${inp('聚會',s.聚會ID,'備註',s.備註,'備註')}</div>`
-   :`<div style="font-size:22px;font-weight:700">${esc(s.類型)}${s.團別&&s.團別!=='OPEN'?'・'+esc(s.團別)+' 團':''} ${s.狀態==='草稿'?'<span class="badge w">草稿</span>':''}</div><div class="muted">${esc(s.日期)}・${d.items.length} 首${s.備註?'・'+esc(s.備註):''}</div>`}</div></div>`;
+   :`<div style="font-size:22px;font-weight:700">${esc(s.類型)}${s.團別&&s.團別!=='OPEN'?'・'+esc(s.團別)+' 團':''} ${s.狀態==='草稿'?'<span class="badge w">草稿</span>':''}</div><div class="muted">${esc(s.日期)}・${d.items.length} 首${s.備註?'・'+esc(s.備註):''}</div>${d.items.length?'<div class="svcact"><button data-act="share">📤 分享曲序</button></div>':''}`}</div></div>`;
   // 編制
   h+=`<div class="sec"><div class="h2">這場的編制與麥克風</div><div class="card">${d.lineup.length?'':'<div class="muted">還沒有填編制</div>'}${d.lineup.map(m=>E?`<div class="row" style="margin-bottom:8px"><input class="f" list="posList" data-tab="編制" data-id="${esc(m.編制ID)}" data-field="位置" value="${esc(m.位置)}" style="flex:0 0 96px"><input class="f grow" data-tab="編制" data-id="${esc(m.編制ID)}" data-field="同工" value="${esc(m.同工)}" placeholder="同工"><input class="f" data-tab="編制" data-id="${esc(m.編制ID)}" data-field="頻道" value="${esc(m.頻道)}" placeholder="頻道" style="flex:0 0 64px"><button class="x" data-act="del" data-tab="編制" data-id="${esc(m.編制ID)}" aria-label="移除">×</button></div>`
    :`<div class="row" style="min-height:32px"><span style="width:72px;font-weight:700;font-size:14px;color:#1E3A8A">${esc(m.位置)}</span><span class="grow">${esc(m.同工)}</span>${m.頻道?`<span class="badge">CH ${esc(m.頻道)}</span>`:''}</div>`).join('')}
@@ -468,6 +471,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
   case 'toList':S.view='list';if(!S.services){render();S.services=await run('listServices');LS.set('list',S.services);}go('list');prefetch();break;
   case 'toSvc':clearInterval(metT);S.metro=false;go('svc');break;
   case 'openSong':go('song',{idx:+ds.i});break;
+  case 'share':shareSvc();break;
   case 'prev':S.idx--;S.loopA=S.loopB=null;clearInterval(loopT);go('song');break;
   case 'next':S.idx++;S.loopA=S.loopB=null;clearInterval(loopT);go('song');break;
   case 'shift':{const q=S.svc.items[S.idx].q;S.shift[q.曲序ID]=ds.v==='0'?0:(((S.shift[q.曲序ID]||0)+ +ds.v)%12+12)%12;render();break;}
@@ -645,6 +649,25 @@ function chartPages(c){const pg=String(c.頁面||'').split(',').map(x=>x.trim())
 function cimgFail(el){const b=el.closest('.cimg');if(!b)return;b.querySelectorAll('img').forEach(x=>x.style.display='none');const f=b.querySelector('iframe');if(f&&f.dataset.src&&!f.src){f.src=f.dataset.src;f.style.display='block';}const n=$('#cpg');if(n)n.style.display='none';}
 /* 往下捲時右上角顯示目前第幾頁 */
 document.addEventListener('scroll',e=>{const b=e.target;if(!b.classList||!b.classList.contains('cimg'))return;const n=$('#cpg');if(!n)return;const im=[...b.querySelectorAll('img')],y=b.scrollTop+b.clientHeight/3;let k=0;im.forEach((x,j)=>{if(x.offsetTop<=y)k=j;});n.textContent=(k+1)+' / '+im.length+' 頁';},true);
+/* ========= 一鍵分享曲序（手機跳出分享選單，可選 LINE；電腦複製到剪貼簿） ========= */
+function svcText(){
+  const d=S.svc,s=d.service,lead=d.lineup.filter(m=>/主領|帶領/.test(m.位置)).map(m=>m.同工).filter(Boolean),md=d.lineup.filter(m=>/^MD$/i.test(m.位置)).map(m=>m.同工).filter(Boolean);
+  const L=['🎵 '+fmtDate(s.日期)+' '+s.類型+(s.團別&&s.團別!=='OPEN'?'・'+s.團別+' 團':'')+' 曲序'];
+  if(lead.length||md.length)L.push([lead.length?'主領：'+lead.join('、'):'',md.length?'MD：'+md.join('、'):''].filter(Boolean).join('　'));
+  L.push('');
+  d.items.forEach((it,i)=>{const q=it.q;
+    L.push((i+1)+'. '+it.song.歌名+(q.調性?'　'+q.調性+' 調':'')+(q.速度?'　♩'+q.速度:''));
+    if(i<d.items.length-1&&q.接下一首)L.push('　→ 接下一首：'+q.接下一首);});
+  L.push('','🔗 曲序和排練模式：'+ROOT+'setlist.html?s='+encodeURIComponent(s.聚會ID));
+  return L.join('\n');
+}
+async function shareSvc(){
+  const t=svcText();
+  if(navigator.share&&/iPhone|iPad|Android/i.test(navigator.userAgent)){try{await navigator.share({text:t});return;}catch(e){if(e&&e.name==='AbortError')return;}}
+  try{await navigator.clipboard.writeText(t);toast('曲序已複製，到 LINE 貼上就好');}
+  catch(e){prompt('複製下面的文字貼到 LINE：',t);}
+}
+
 function chartPane(it,sh){const cs=it.charts,qid=it.q.曲序ID,open=S.chartOpen&&cs.length>0;
   const sw=cs.length?`<button class="${open?'':'on'}" data-act="cvSw" data-v="sec">曲序</button><button class="${open?'on':''}" data-act="cvSw" data-v="chart">樂譜</button>`:'';
   const gcls='sgrid'+(open?' open':'');
