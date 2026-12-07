@@ -93,15 +93,16 @@ const call=(fn,...a)=>new Promise((res,rej)=>google.script.run.withSuccessHandle
 const $=id=>document.getElementById(id);
 call('getMe').then(m=>{
   if(m&&m.name){$('hi').textContent=m.name+'，平安！';try{localStorage.setItem('yh|name',m.name);}catch(e){}}
-  if(m&&m.admin&&m.pending)loadApplicants();
+  if(m&&m.admin)loadApplicants();
   loadDevices();homeBanner();
 }).catch(()=>{});
 
 /* 管理者：審核申請（通過就產生個人連結、寄到對方信箱） */
 function loadApplicants(){
   call('applicants').then(list=>{
-    $('admSec').hidden=!list.length;
-    $('adm').innerHTML=list.map(a=>`<div class="card"><div class="row" style="flex-wrap:wrap"><div class="grow"><div class="d">${esc(a.name)}</div><div class="muted">${esc(a.inst)}・${esc(a.email)}<br>申請時間 ${esc(a.at)}</div></div><button class="btn" data-rv="0" data-em="${esc(a.email)}">不通過</button><button class="btn p" data-rv="1" data-em="${esc(a.email)}">通過，寄連結</button></div></div>`).join('');
+    $('admSec').hidden=false;
+    $('adm').innerHTML=list.length?'':'<div class="card muted">目前沒有待審核的申請。有人從網站申請時，會出現在這裡，按「通過，寄連結」就會把個人連結寄給他。</div>';
+    $('adm').innerHTML+=list.map(a=>`<div class="card"><div class="row" style="flex-wrap:wrap"><div class="grow"><div class="d">${esc(a.name)}</div><div class="muted">${esc(a.inst)}・${esc(a.email)}<br>申請時間 ${esc(a.at)}</div></div><button class="btn" data-rv="0" data-em="${esc(a.email)}">不通過</button><button class="btn p" data-rv="1" data-em="${esc(a.email)}">通過，寄連結</button></div></div>`).join('');
   }).catch(()=>{});
 }
 $('adm').addEventListener('click',e=>{
