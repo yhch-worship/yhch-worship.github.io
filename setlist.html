@@ -264,10 +264,10 @@ function viewList(){
   if(!S.services)return topBar('曲序')+'<div class="loading">載入中…</div>';
   const t=today(),list=S.services.filter(s=>S.team==='全部'||s.team===S.team);
   const up=list.filter(s=>s.date>=t).sort((a,b)=>a.date<b.date?-1:1),past=list.filter(s=>s.date<t);
-  const card=s=>`<button class="card svc" data-act="openSvc" data-id="${esc(s.id)}"><div class="row"><span class="d">${esc(fmtDate(s.date))}</span><span class="badge">${esc(s.type)}${s.team&&s.team!=='OPEN'?'・'+esc(s.team)+' 團':''}</span>${s.status==='草稿'?'<span class="badge w">草稿</span>':''}<span class="grow"></span><span class="muted">${s.date.slice(0,4)}</span></div><div class="muted" style="margin-top:6px">${s.songs.map(esc).join('、')||'還沒有歌'}</div></button>`;
+  const card=(s,nx)=>`<button class="card svc${nx===true?' nx':''}" data-act="openSvc" data-id="${esc(s.id)}"><div class="row"><span class="d">${esc(fmtDate(s.date))}</span><span class="badge">${esc(s.type)}${s.team&&s.team!=='OPEN'?'・'+esc(s.team)+' 團':''}</span>${s.status==='草稿'?'<span class="badge w">草稿</span>':''}<span class="grow"></span><span class="muted">${s.date.slice(0,4)}</span></div><div class="muted" style="margin-top:6px">${s.songs.map(esc).join('、')||'還沒有歌'}</div></button>`;
   return topBar('曲序')+`<div class="wrap"><div class="sec"><div class="chips">${['全部','A','B','C','D','OPEN'].map(x=>`<button class="chip ${S.team===x?'on':''}" data-act="team" data-v="${x}">${x==='全部'||x==='OPEN'?x:x+' 團'}</button>`).join('')}</div></div>
   ${S.edit?`<div class="sec"><div class="card"><div class="h2">新增聚會</div><div class="row" style="flex-wrap:wrap"><input class="f" type="date" id="nsDate" style="flex:1 1 150px" value="${t}"><select class="f" id="nsType" style="flex:1 1 110px"><option>主日</option><option>OPEN之夜</option><option>特別聚會</option></select><select class="f" id="nsTeam" style="flex:1 1 90px">${['A','B','C','D','OPEN','混團'].map(x=>`<option>${x}</option>`).join('')}</select><button class="btn p" data-act="newSvc">建立</button></div></div></div>`:''}
-  <div class="sec"><div class="h2">接下來</div>${up.map(card).join('')||'<div class="muted">還沒有排定的聚會</div>'}</div>
+  <div class="sec"><div class="h2">接下來</div>${up.map((s,i)=>card(s,i===0)).join('')||'<div class="muted">還沒有排定的聚會</div>'}</div>
   <div class="sec"><div class="h2">過去</div>${past.slice(0,S.showPast).map(card).join('')}${past.length>S.showPast?`<button class="btn" style="width:100%" data-act="more">顯示更多</button>`:''}</div></div>`;
 }
 

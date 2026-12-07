@@ -47,7 +47,7 @@ summary{list-style:none}summary::-webkit-details-marker{display:none}
 <link rel="stylesheet" href="theme.css?v=20261207">
 </head>
 <body>
-<div class="hero"><div class="in"><div class="t">YHCH 敬拜</div><div class="s" id="hi">永和禮拜堂敬拜團・樂手用網站</div></div></div>
+<div class="hero"><div class="in"><div class="t">YHCH 敬拜</div><div class="s" id="hi">永和禮拜堂敬拜團・樂手用網站</div><div class="fsw" id="fsw"><span>字級</span><button data-fs="s">小</button><button data-fs="m">中</button><button data-fs="l">大</button></div></div></div>
 <div class="wrap">
   <div class="sec" id="homeSec" hidden></div>
   <div class="sec"><div class="h2">功能</div><div class="tools" id="tools"></div></div>
@@ -65,6 +65,9 @@ const WD='日一二三四五六';
 function fmtDate(d){const t=new Date(d+'T00:00:00');return isNaN(t)?d:`${t.getMonth()+1}/${t.getDate()}（${WD[t.getDay()]}）`;}
 function today(){const t=new Date();return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');}
 
+/* 字級切換 */
+(function(){const w=document.getElementById('fsw');const mark=()=>{const v=document.documentElement.dataset.fs||'m';w.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.fs===v));};
+w.onclick=e=>{const b=e.target.closest('button');if(!b)return;window.YH_FS(b.dataset.fs);mark();};mark();})();
 /* 功能卡片 */
 document.getElementById('tools').innerHTML=TOOLS.map(t=>t.soon
   ?`<div class="tool soon"><div class="ic">${esc(t.icon)}</div><div class="grow"><div class="nm">${esc(t.name)} <span class="badge">即將推出</span></div><div class="ds">${esc(t.desc)}</div></div></div>`
@@ -73,7 +76,7 @@ document.getElementById('tools').innerHTML=TOOLS.map(t=>t.soon
 /* 接下來的聚會：先用瀏覽器裡曲序頁存的副本，背景再拿最新的 */
 function showUp(list){
   const t=today(),up=(list||[]).filter(s=>s.date>=t).sort((a,b)=>a.date<b.date?-1:1).slice(0,3);
-  document.getElementById('up').innerHTML=up.map(s=>`<a class="card" href="${esc(pageUrl('setlist','&s='+encodeURIComponent(s.id)))}"><div class="row"><span class="d">${esc(fmtDate(s.date))}</span><span class="badge">${esc(s.type)}${s.team&&s.team!=='OPEN'?'・'+esc(s.team)+' 團':''}</span>${s.status==='草稿'?'<span class="badge w">草稿</span>':''}<span class="grow"></span><span class="go">打開 →</span></div><div class="muted" style="margin-top:6px">${(s.songs||[]).map(esc).join('、')||'還沒有歌'}</div></a>`).join('')
+  document.getElementById('up').innerHTML=up.map((s,i)=>`<a class="card${i===0?' nx':''}" href="${esc(pageUrl('setlist','&s='+encodeURIComponent(s.id)))}"><div class="row"><span class="d">${esc(fmtDate(s.date))}</span><span class="badge">${esc(s.type)}${s.team&&s.team!=='OPEN'?'・'+esc(s.team)+' 團':''}</span>${s.status==='草稿'?'<span class="badge w">草稿</span>':''}<span class="grow"></span>${i===0?'<span class="nxl">下一場</span>':'<span class="go">打開 →</span>'}</div><div class="muted" style="margin-top:6px">${(s.songs||[]).map(esc).join('、')||'還沒有歌'}</div></a>`).join('')
     ||'<div class="muted">還沒有排定的聚會</div>';
 }
 try{const v=localStorage.getItem('yh|list');if(v)showUp(JSON.parse(v));}catch(e){}

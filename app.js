@@ -6,6 +6,9 @@
  * 這裡做一個同樣用法的 google 物件，所以頁面本身幾乎不用改。
  */
 (function () {
+  /* 字級（小／中／大）記在這台裝置 */
+  try { var fs0 = localStorage.getItem('yh|fs'); if (fs0) document.documentElement.dataset.fs = fs0; } catch (e) {}
+  window.YH_FS = function (v) { if (v === 'm') delete document.documentElement.dataset.fs; else document.documentElement.dataset.fs = v; try { localStorage.setItem('yh|fs', v); } catch (e) {} };
   var API_URL = 'https://script.google.com/macros/s/AKfycbxFbMq8JznriX5sOuvSM_7K2C-XCqzKOiewhUj-Xm1BdGC39cN258q2FjBTS1GEqa4i/exec';
   var FILES = { home: 'index.html', setlist: 'setlist.html', pick: 'pick.html', charts: 'charts.html' };
   var ROOT = location.origin + location.pathname.replace(/[^\/]*$/, '');
