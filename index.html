@@ -8,7 +8,7 @@
 <title>YHCH 敬拜</title>
 <meta name="apple-mobile-web-app-title" content="YHCH 敬拜">
 <link rel="apple-touch-icon" href="icon-180.png">
-<script src="app.js?v=20261207e"></script>
+<script src="app.js?v=20261207f"></script>
 <style>
 :root{--bg:#F3F5F7;--card:#FFFFFF;--ink:#14202B;--sub:#5B6875;--line:#DCE2E8;--blue:#1D4ED8;--gold:#F5B83D}
 *{box-sizing:border-box}
@@ -53,7 +53,7 @@ summary{list-style:none}summary::-webkit-details-marker{display:none}
   <div class="sec"><div class="h2">功能</div><div class="tools" id="tools"></div></div>
   <div class="sec" id="admSec" hidden><div class="h2">待審核的申請</div><div id="adm"></div></div>
   <div class="sec" id="upSec"><div class="h2">接下來的聚會</div><div id="up"><div class="muted">載入中…</div></div></div>
-  <div class="sec" id="devSec" hidden><details class="card" id="devBox"><summary class="row" style="cursor:pointer"><b class="grow">我的裝置</b><span class="muted" id="devN"></span></summary><div id="dev" style="margin-top:8px"></div><div class="muted" style="margin-top:8px;line-height:1.6">你的個人連結最多可以在 5 台裝置打開。換手機的話，先在這裡移掉舊的，再用新手機點個人連結。看到不認得的裝置請馬上移掉，並告訴孟軒。</div></details></div>
+  <div class="sec" id="devSec" hidden><details class="card" id="devBox"><summary class="row" style="cursor:pointer"><b class="grow">我的裝置</b><span class="muted" id="devN"></span></summary><div id="dev" style="margin-top:8px"></div><div class="muted" style="margin-top:8px;line-height:1.6">你的個人連結最多可以同時在 5 台裝置使用。暫時不用的裝置按「暫停」，就不算在 5 台裡；要再用時，在這裡按「啟用」，或在那台再點一次個人連結。看到不認得的裝置請馬上移掉，並告訴孟軒。</div></details></div>
 </div>
 <script>
 /* 網址和功能清單都由 Code.gs 的 doGet 傳進來（TOOLS） */
@@ -119,11 +119,13 @@ $('adm').addEventListener('click',e=>{
 function loadDevices(){
   call('myDevices').then(list=>{
     $('devSec').hidden=false;
-    $('devN').textContent=list.filter(d=>!d.stale).length+' / 5 台';
-    $('dev').innerHTML=list.map(d=>`<div class="dv"><div class="grow"><b>${esc(d.label)}</b>${d.me?' <span class="badge">這台</span>':''}${d.stale?' <span class="badge">很久沒用，不算在 3 台裡</span>':''}<div class="muted">開始使用 ${esc(d.created)}・最後使用 ${esc(d.last||d.created)}</div></div><button class="btn" data-rm="${esc(d.id)}" data-me="${d.me?1:''}">移掉</button></div>`).join('')||'<div class="muted">沒有裝置</div>';
+    $('devN').textContent=list.filter(d=>!d.stale&&!d.paused).length+' / 5 台使用中';
+    $('dev').innerHTML=list.map(d=>`<div class="dv"><div class="grow"><b>${esc(d.label)}</b>${d.me?' <span class="badge">這台</span>':''}${d.paused?' <span class="badge">暫停中</span>':''}${d.stale&&!d.paused?' <span class="badge">很久沒用，不算在 5 台裡</span>':''}<div class="muted">開始使用 ${esc(d.created)}・最後使用 ${esc(d.last||d.created)}</div></div>${d.me||(d.stale&&!d.paused)?'':d.paused?`<button class="btn p" data-on="${esc(d.id)}">啟用</button>`:`<button class="btn" data-off="${esc(d.id)}">暫停</button>`}<button class="btn" data-rm="${esc(d.id)}" data-me="${d.me?1:''}">移掉</button></div>`).join('')||'<div class="muted">沒有裝置</div>';
   }).catch(()=>{});
 }
 $('dev').addEventListener('click',e=>{
+  const t=e.target.closest('button[data-on],button[data-off]');
+  if(t){t.disabled=true;const on=!!t.dataset.on;call('setDevice',on?t.dataset.on:t.dataset.off,on).then(loadDevices,er=>{t.disabled=false;alert(String(er&&er.message||er).replace(/^[A-Z_]+：/,''));});return;}
   const b=e.target.closest('button[data-rm]');if(!b)return;
   if(!confirm(b.dataset.me?'移掉這台的話，這台會登出，之後要再點一次個人連結才能用。確定嗎？':'確定移掉這台裝置？那台會馬上不能用。'))return;
   b.disabled=true;
