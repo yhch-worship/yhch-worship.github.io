@@ -53,7 +53,7 @@ summary{list-style:none}summary::-webkit-details-marker{display:none}
   <div class="sec"><div class="h2">功能</div><div class="tools" id="tools"></div></div>
   <div class="sec" id="admSec" hidden><div class="h2">待審核的申請</div><div id="adm"></div></div>
   <div class="sec" id="upSec"><div class="h2">接下來的聚會</div><div id="up"><div class="muted">載入中…</div></div></div>
-  <div class="sec" id="devSec" hidden><details class="card" id="devBox"><summary class="row" style="cursor:pointer"><b class="grow">我的裝置</b><span class="muted" id="devN"></span></summary><div id="dev" style="margin-top:8px"></div><div class="muted" style="margin-top:8px;line-height:1.6">你的個人連結最多可以在 3 台裝置打開。換手機的話，先在這裡移掉舊的，再用新手機點個人連結。看到不認得的裝置請馬上移掉，並告訴孟軒。</div></details></div>
+  <div class="sec" id="devSec" hidden><details class="card" id="devBox"><summary class="row" style="cursor:pointer"><b class="grow">我的裝置</b><span class="muted" id="devN"></span></summary><div id="dev" style="margin-top:8px"></div><div class="muted" style="margin-top:8px;line-height:1.6">你的個人連結最多可以在 5 台裝置打開。換手機的話，先在這裡移掉舊的，再用新手機點個人連結。看到不認得的裝置請馬上移掉，並告訴孟軒。</div></details></div>
 </div>
 <script>
 /* 網址和功能清單都由 Code.gs 的 doGet 傳進來（TOOLS） */
@@ -119,7 +119,7 @@ $('adm').addEventListener('click',e=>{
 function loadDevices(){
   call('myDevices').then(list=>{
     $('devSec').hidden=false;
-    $('devN').textContent=list.filter(d=>!d.stale).length+' / 3 台';
+    $('devN').textContent=list.filter(d=>!d.stale).length+' / 5 台';
     $('dev').innerHTML=list.map(d=>`<div class="dv"><div class="grow"><b>${esc(d.label)}</b>${d.me?' <span class="badge">這台</span>':''}${d.stale?' <span class="badge">很久沒用，不算在 3 台裡</span>':''}<div class="muted">開始使用 ${esc(d.created)}・最後使用 ${esc(d.last||d.created)}</div></div><button class="btn" data-rm="${esc(d.id)}" data-me="${d.me?1:''}">移掉</button></div>`).join('')||'<div class="muted">沒有裝置</div>';
   }).catch(()=>{});
 }
