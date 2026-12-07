@@ -44,6 +44,7 @@ a{color:inherit;text-decoration:none}
 .dv:first-child{border-top:0}
 summary{list-style:none}summary::-webkit-details-marker{display:none}
 </style>
+<link rel="stylesheet" href="theme.css?v=20261207">
 </head>
 <body>
 <div class="hero"><div class="in"><div class="t">YHCH 敬拜</div><div class="s" id="hi">永和禮拜堂敬拜團・樂手用網站</div></div></div>
@@ -106,7 +107,7 @@ $('adm').addEventListener('click',e=>{
   if(!ok&&!confirm('確定不通過這筆申請？'))return;
   card.querySelectorAll('button').forEach(x=>x.disabled=true);b.textContent='處理中…';
   call('review',b.dataset.em,ok).then(r=>{
-    card.innerHTML='<div class="muted">'+(!ok?'已標成不通過。':r.sent?'✅ 通過了，個人連結已經寄到 '+esc(b.dataset.em)+'。':'通過了，但信寄不出去。請到資料庫試算表的選單「產生個人連結」複製他的連結，私訊給他。')+'</div>';
+    card.innerHTML='<div class="muted">'+(!ok?'已標成不通過。':r.sent?'通過了，個人連結已經寄到 '+esc(b.dataset.em)+'。':'通過了，但信寄不出去。請到資料庫試算表的選單「產生個人連結」複製他的連結，私訊給他。')+'</div>';
   },err=>{card.querySelectorAll('button').forEach(x=>x.disabled=false);b.textContent=ok?'通過，寄連結':'不通過';alert((err&&err.message)||err);});
 });
 
@@ -132,13 +133,13 @@ function homeBanner(){
   if(!safari||navigator.standalone)return;
   try{if(localStorage.getItem('yh|homeHide'))return;}catch(e){}
   const box=$('homeSec');box.hidden=false;
-  box.innerHTML='<div class="card"><div class="row" style="flex-wrap:wrap;gap:8px"><div class="grow"><b>📲 加到主畫面</b><div class="muted">像 App 一樣從主畫面一點就打開。</div></div><button class="btn" id="hmNo">不用</button><button class="btn p" id="hmGo">開始</button></div></div>';
+  box.innerHTML='<div class="card"><div class="row" style="flex-wrap:wrap;gap:8px"><div class="grow"><b>加到主畫面</b><div class="muted">像 App 一樣從主畫面一點就打開。</div></div><button class="btn" id="hmNo">不用</button><button class="btn p" id="hmGo">開始</button></div></div>';
   $('hmNo').onclick=()=>{try{localStorage.setItem('yh|homeHide','1');}catch(e){}box.hidden=true;};
   $('hmGo').onclick=()=>{
     $('hmGo').disabled=true;
     call('homeTicket').then(p=>{
       history.replaceState(history.state,'',location.pathname+'?p='+encodeURIComponent(p));
-      box.innerHTML='<div class="card" style="line-height:1.7"><b>📲 準備好了，請在 30 分鐘內：</b><br>1. 按 Safari 下方（iPad 在上方）的 <b>分享</b> 按鈕 <span style="font-size:18px">⬆︎</span><br>2. 往下找 <b>加入主畫面</b>，按 <b>加入</b><br>3. 回主畫面點新的「YHCH 敬拜」打開一次，就完成了<div class="muted" style="margin-top:6px">主畫面的 App 會算一台裝置。</div></div>';
+      box.innerHTML='<div class="card" style="line-height:1.7"><b>準備好了，請在 30 分鐘內：</b><br>1. 按 Safari 下方（iPad 在上方）的 <b>分享</b> 按鈕 <span style="font-size:18px">⬆︎</span><br>2. 往下找 <b>加入主畫面</b>，按 <b>加入</b><br>3. 回主畫面點新的「YHCH 敬拜」打開一次，就完成了<div class="muted" style="margin-top:6px">主畫面的 App 會算一台裝置。</div></div>';
     },()=>{$('hmGo').disabled=false;});
   };
 }

@@ -1,0 +1,40 @@
+/* 風格 A「清爽」：白底細線、不用陰影、字重收斂、拿掉裝飾小圖示 */
+:root{--bg:#F7F8FA;--card:#FFFFFF;--ink:#16202A;--sub:#6B7785;--line:#E3E7EC;--blue:#1F4FD1;--gold:#F2B33D}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;letter-spacing:.01em;background:var(--bg)}
+/* 上方列 */
+.bar,.hero{background:#16202A}
+.bar .t,.hero .t{font-weight:600;letter-spacing:.02em}
+.bar > button{height:36px;border-radius:10px;border-color:rgba(255,255,255,.14);font-weight:500}
+.bar > button.on{color:#16202A}
+.hero{padding:26px 18px 28px}
+.hero .t{font-size:21px}
+/* 區塊標題 */
+.h2{font-size:13px;font-weight:600;color:var(--sub);letter-spacing:.08em}
+/* 卡片：細框、不用陰影 */
+.card,.tool{box-shadow:none;border:1px solid var(--line);border-radius:12px}
+.tool{min-height:0;padding:16px 18px;align-items:center}
+.tool .ic{display:none}
+.tool .nm{font-size:17px;font-weight:600}
+.tool .ds{font-size:13px;line-height:1.6}
+.tool::after{content:"›";font-size:22px;color:#B5BEC8;margin-left:auto;padding-left:8px}
+.tool:hover{border-color:#C9D1DA}
+/* 按鈕、標籤 */
+.btn{font-weight:500;border-radius:8px;border-color:var(--line)}
+.btn.p{font-weight:600}
+.chip{height:34px;border-color:var(--line);font-weight:500}
+.chip.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.badge{font-weight:500;background:#F1F3F5;color:#3D4955;border-radius:6px}
+.badge.k{background:#EEF2FD;color:var(--blue)}
+.num{width:26px;height:26px;background:transparent;color:var(--ink);border:1.5px solid var(--ink);font-size:13px;font-weight:600}
+.link{border-left-color:#D5DBE1}
+a.ch{background:#fff;border:1px solid var(--line);color:var(--ink);font-weight:500;border-radius:8px}
+a.ch:hover{border-color:var(--blue);color:var(--blue)}
+.note{background:#FAFAF7;border-color:var(--line);color:#4A5561}
+input.f,select.f,textarea.f{border-color:var(--line)}
+.d{font-weight:600}
+.go{font-weight:600}
+.svcact button{border-color:var(--line);font-weight:500;border-radius:8px}
+/* 排練模式（深色）微調 */
+.dark .card{border:1px solid #232D38}
+.dark .chip.on{font-weight:600}
+.tabs button{font-weight:500}.tabs button.on{font-weight:600}

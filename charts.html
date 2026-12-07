@@ -64,9 +64,10 @@ a.ch{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 12px;b
 .vw .vb img+img{border-top:6px solid #D5DBE1}
 body.vwo{overflow:hidden}
 </style>
+<link rel="stylesheet" href="theme.css?v=20261207">
 </head>
 <body>
-<div class="bar"><div class="in" id="barIn"><div class="t" id="title">🎼 找譜區</div></div></div>
+<div class="bar"><div class="in" id="barIn"><div class="t" id="title">找譜區</div></div></div>
 <div class="wrap" id="app"><div class="loading">載入中…</div></div>
 <script>
 const BASE=ROOT;
@@ -127,7 +128,7 @@ function filtered(){
 /* ---------- 畫面 ---------- */
 function render(){
   if(OPEN)return renderSong();
-  document.getElementById('title').textContent='🎼 找譜區';
+  document.getElementById('title').textContent='找譜區';
   const us=units(),as=albums(),list=filtered();
   const instChips=['',...INST,'未分類'].map(i=>`<button class="chip${F.inst===i?' on':''}" data-inst="${esc(i)}">${i?esc(i):'全部樂器'}</button>`).join('');
   document.getElementById('app').innerHTML=`
@@ -143,7 +144,7 @@ function render(){
   <div class="muted" style="margin:0 2px 8px">共 ${list.length} 首</div>
   <div id="list">${list.slice(0,SHOWN).map(songCard).join('')||emptyHtml()}</div>
   ${list.length>SHOWN?`<button class="btn more" id="more">顯示更多（還有 ${list.length-SHOWN} 首）</button>`:''}
-  <div class="note" style="margin-top:14px">📤 要加樂譜：點進那首歌，下面可以上傳 <b>PDF 或照片</b>（手機可以直接拍）。找不到歌就先在上面搜尋，再按「新增這首歌」。</div>`;
+  <div class="note" style="margin-top:14px">要加樂譜：點進那首歌，下面可以上傳 <b>PDF 或照片</b>（手機可以直接拍）。找不到歌就先在上面搜尋，再按「新增這首歌」。</div>`;
   const qi=document.getElementById('q');
   qi.oninput=()=>{F.q=qi.value;SHOWN=40;const l=filtered();document.getElementById('list').innerHTML=l.slice(0,SHOWN).map(songCard).join('')||emptyHtml();const c=document.querySelector('.wrap > .muted');if(c)c.textContent='共 '+l.length+' 首';const m=document.getElementById('more');if(m)m.style.display=l.length>SHOWN?'':'none';bindList();};
   document.getElementById('unit').onchange=e=>{F.unit=e.target.value;F.album='';SHOWN=40;render();};
@@ -159,7 +160,7 @@ function songCard(s){
   return `<div class="card song" data-id="${esc(s.id)}">
     <div class="row"><div class="nm grow">${esc(s.name)}</div>${s.count?`<span class="muted">唱過 ${s.count} 次</span>`:''}</div>
     <div class="meta">${s.unit?`<span class="badge u">${esc(s.unit)}</span>`:'<span class="badge w">未填創作單位</span>'}${s.album?`<span class="badge">${esc(s.album)}</span>`:''}</div>
-    <div class="cl">${cs.map(c=>`<a class="ch" data-cid="${esc(c.id)}" href="${esc(safeUrl(c.url))}" target="_blank" rel="noopener">📄 ${esc(instOf(c))}${c.name&&c.name!=='樂譜'?'・'+esc(c.name):''}${pgTag(c)}</a>`).join('')||'<span class="muted">還沒有樂譜</span>'}</div>
+    <div class="cl">${cs.map(c=>`<a class="ch" data-cid="${esc(c.id)}" href="${esc(safeUrl(c.url))}" target="_blank" rel="noopener">${esc(instOf(c))}${c.name&&c.name!=='樂譜'?'・'+esc(c.name):''}${pgTag(c)}</a>`).join('')||'<span class="muted">還沒有樂譜</span>'}</div>
   </div>`;
 }
 function bindList(){
@@ -171,7 +172,7 @@ function bindList(){
 /* ---------- 單首歌 ---------- */
 function renderSong(){
   const s=SONGS.find(x=>x.id===OPEN);if(!s){OPEN=null;return render();}
-  document.getElementById('title').textContent='🎼 '+s.name;
+  document.getElementById('title').textContent=s.name;
   const ul=units().map(u=>`<option value="${esc(u[0])}">`).join('');
   const al=[...new Set(SONGS.filter(x=>x.album&&(!s.unit||x.unit===s.unit)).map(x=>x.album))].map(a=>`<option value="${esc(a)}">`).join('');
   document.getElementById('app').innerHTML=`
@@ -186,12 +187,12 @@ function renderSong(){
   <div class="card">
     <div class="row"><b class="grow">樂譜（${s.charts.length}）</b></div>
     <div style="margin-top:6px">${s.charts.map(c=>`<div class="crow">
-      <a class="ch grow" style="min-width:0;overflow:hidden" data-cid="${esc(c.id)}" href="${esc(safeUrl(c.url))}" target="_blank" rel="noopener">📄 ${esc(c.name||'樂譜')}${pgTag(c)}</a>
+      <a class="ch grow" style="min-width:0;overflow:hidden" data-cid="${esc(c.id)}" href="${esc(safeUrl(c.url))}" target="_blank" rel="noopener">${esc(c.name||'樂譜')}${pgTag(c)}</a>
       <select class="f" data-ci="${esc(c.id)}"><option value="">未分類</option>${INST.map(i=>`<option${instOf(c)===i?' selected':''}>${esc(i)}</option>`).join('')}</select>
       <button class="btn s del" data-del="${esc(c.id)}">刪除</button></div>`).join('')||'<div class="muted">還沒有樂譜</div>'}</div>
   </div>
   <div class="card">
-    <b>📤 上傳樂譜</b>
+    <b>上傳樂譜</b>
     <div class="row wr" style="gap:8px">
       <div style="flex:1 1 140px"><div class="lab">樂器</div><select class="f" id="nInst">${INST.map(i=>`<option>${esc(i)}</option>`).join('')}</select></div>
       <div style="flex:0 1 110px"><div class="lab">調性（可不填）</div><input class="f" id="nKey" placeholder="例如 G" autocomplete="off"></div>
