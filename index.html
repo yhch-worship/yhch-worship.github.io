@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>YHCH 敬拜</title>
+<script src="app.js"></script>
+<style>
+:root{--bg:#F3F5F7;--card:#FFFFFF;--ink:#14202B;--sub:#5B6875;--line:#DCE2E8;--blue:#1D4ED8;--gold:#F5B83D}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;background:var(--bg);color:var(--ink);-webkit-text-size-adjust:100%}
+a{color:inherit;text-decoration:none}
+.wrap{max-width:720px;margin:0 auto;padding-bottom:60px}
+.hero{background:#14202B;color:#fff;padding:22px 18px 26px}
+.hero .in{max-width:720px;margin:0 auto}
+.hero .t{font-size:22px;font-weight:700}
+.hero .s{color:#9AA7B4;font-size:14px;margin-top:4px}
+.sec{padding:16px 14px 0}
+.h2{font-size:15px;font-weight:700;color:#3B4A58;margin:0 0 10px}
+.tools{display:grid;grid-template-columns:1fr;gap:12px}
+@media(min-width:560px){.tools{grid-template-columns:1fr 1fr}}
+.tool{display:flex;gap:14px;align-items:flex-start;background:var(--card);border-radius:14px;padding:16px;box-shadow:0 1px 2px rgba(20,32,43,.08);border:1px solid transparent;min-height:96px}
+.tool:hover{border-color:var(--blue)}
+.tool .ic{width:48px;height:48px;border-radius:12px;background:#EEF1F4;display:flex;align-items:center;justify-content:center;font-size:26px;flex-shrink:0}
+.tool .nm{font-size:18px;font-weight:700}
+.tool .ds{font-size:13px;color:var(--sub);line-height:1.55;margin-top:4px}
+.tool.soon{opacity:.55;pointer-events:none}
+.card{display:block;background:var(--card);border-radius:12px;padding:12px 14px;box-shadow:0 1px 2px rgba(20,32,43,.08);margin-bottom:10px}
+.row{display:flex;align-items:center;gap:8px}
+.grow{flex:1;min-width:0}
+.d{font-weight:700;font-size:16px}
+.badge{display:inline-block;font-size:12px;padding:3px 8px;border-radius:6px;background:#EEF1F4;color:#33414E;white-space:nowrap}
+.badge.w{background:#FEF3C7;color:#92400E}
+.muted{color:var(--sub);font-size:13px}
+.go{color:var(--blue);font-size:13px;font-weight:700;white-space:nowrap}
+</style>
+</head>
+<body>
+<div class="hero"><div class="in"><div class="t">YHCH 敬拜</div><div class="s" id="hi">永和禮拜堂敬拜團・樂手用網站</div></div></div>
+<div class="wrap">
+  <div class="sec"><div class="h2">功能</div><div class="tools" id="tools"></div></div>
+  <div class="sec" id="upSec"><div class="h2">接下來的聚會</div><div id="up"><div class="muted">載入中…</div></div></div>
+</div>
+<script>
+/* 網址和功能清單都由 Code.gs 的 doGet 傳進來（TOOLS） */
+const BASE=ROOT;
+const TOOLS=window.YH_TOOLS;
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pageUrl=(p,extra)=>BASE+'?page='+encodeURIComponent(p)+(extra||'');
+const WD='日一二三四五六';
+function fmtDate(d){const t=new Date(d+'T00:00:00');return isNaN(t)?d:`${t.getMonth()+1}/${t.getDate()}（${WD[t.getDay()]}）`;}
+function today(){const t=new Date();return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');}
+
+/* 功能卡片 */
+document.getElementById('tools').innerHTML=TOOLS.map(t=>t.soon
+  ?`<div class="tool soon"><div class="ic">${esc(t.icon)}</div><div class="grow"><div class="nm">${esc(t.name)} <span class="badge">即將推出</span></div><div class="ds">${esc(t.desc)}</div></div></div>`
+  :`<a class="tool" href="${esc(pageUrl(t.page))}"><div class="ic">${esc(t.icon)}</div><div class="grow"><div class="nm">${esc(t.name)}</div><div class="ds">${esc(t.desc)}</div></div></a>`).join('');
+
+/* 接下來的聚會：先用瀏覽器裡曲序頁存的副本，背景再拿最新的 */
+function showUp(list){
+  const t=today(),up=(list||[]).filter(s=>s.date>=t).sort((a,b)=>a.date<b.date?-1:1).slice(0,3);
+  document.getElementById('up').innerHTML=up.map(s=>`<a class="card" href="${esc(pageUrl('setlist','&s='+encodeURIComponent(s.id)))}"><div class="row"><span class="d">${esc(fmtDate(s.date))}</span><span class="badge">${esc(s.type)}${s.team&&s.team!=='OPEN'?'・'+esc(s.team)+' 團':''}</span>${s.status==='草稿'?'<span class="badge w">草稿</span>':''}<span class="grow"></span><span class="go">打開 →</span></div><div class="muted" style="margin-top:6px">${(s.songs||[]).map(esc).join('、')||'還沒有歌'}</div></a>`).join('')
+    ||'<div class="muted">還沒有排定的聚會</div>';
+}
+try{const v=localStorage.getItem('yh|list');if(v)showUp(JSON.parse(v));}catch(e){}
+/* 先在背景把接下來 2 場抓好存進瀏覽器，點進曲序時會立刻顯示（曲序頁會再背景更新） */
+function preload(list){
+  const t=today();(list||[]).filter(s=>s.date>=t).sort((a,b)=>a.date<b.date?-1:1).slice(0,2).forEach(s=>
+    google.script.run.withSuccessHandler(d=>{try{localStorage.setItem('yh|svc|'+s.id,JSON.stringify(d));}catch(e){}}).getService(s.id));
+}
+google.script.run.withSuccessHandler(x=>{showUp(x);try{localStorage.setItem('yh|list',JSON.stringify(x));}catch(e){}preload(x);})
+  .withFailureHandler(()=>{if(document.getElementById('up').textContent==='載入中…')document.getElementById('upSec').style.display='none';}).listServices();
+google.script.run.withSuccessHandler(m=>{if(m&&m.name)document.getElementById('hi').textContent=m.name+'，平安！';}).getMe();
+</script>
+</body>
+</html>

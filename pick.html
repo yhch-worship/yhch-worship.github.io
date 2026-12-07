@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>選歌小幫手｜YHCH 敬拜</title>
+<script src="app.js"></script>
+<style>
+:root{--bg:#F3F5F7;--card:#FFFFFF;--ink:#14202B;--sub:#5B6875;--line:#DCE2E8;--blue:#1D4ED8;--gold:#F5B83D;--hl:#FEF3C7;--red:#B91C1C}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;background:var(--bg);color:var(--ink);-webkit-text-size-adjust:100%}
+button,input,select,textarea{font-family:inherit;font-size:15px}
+button{cursor:pointer}
+a{color:var(--blue)}
+.wrap{max-width:960px;margin:0 auto;padding-bottom:90px}
+.bar{position:sticky;top:0;z-index:5;background:#14202B;color:#fff}
+.bar .in{max-width:960px;margin:0 auto;display:flex;align-items:center;gap:8px;padding:10px 14px}
+.bar .t{flex:1;min-width:0;font-weight:700;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar a{height:36px;line-height:34px;padding:0 12px;border-radius:18px;border:1px solid #3B4A58;color:#fff;text-decoration:none;font-size:14px;font-weight:700;white-space:nowrap}
+.tabs{max-width:960px;margin:0 auto;display:flex;gap:4px;padding:0 10px}
+.tabs button{flex:1;height:44px;border:0;background:transparent;color:#9AA7B4;font-weight:700;font-size:15px;border-bottom:3px solid transparent}
+.tabs button.on{color:#fff;border-bottom-color:var(--gold)}
+.sec{padding:14px 14px 0}
+.h2{font-size:15px;font-weight:700;color:#3B4A58;margin:0 0 10px}
+.card{background:var(--card);border-radius:12px;padding:12px 14px;box-shadow:0 1px 2px rgba(20,32,43,.08);margin-bottom:10px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{height:36px;padding:0 14px;border-radius:18px;border:1px solid var(--line);background:#fff;color:var(--ink);font-size:14px}
+.chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.chip.s{height:32px;padding:0 10px;font-size:13px}
+.badge{display:inline-block;font-size:12px;padding:3px 8px;border-radius:6px;background:#EEF1F4;color:#33414E;white-space:nowrap}
+.badge.k{background:#DBEAFE;color:#1E3A8A;font-weight:700}
+.badge.w{background:#FEF3C7;color:#92400E}
+.badge.r{background:#FEE2E2;color:#991B1B}
+.row{display:flex;align-items:center;gap:8px}
+.wr{flex-wrap:wrap}
+.grow{flex:1;min-width:0}
+.muted{color:var(--sub);font-size:13px}
+input.f,select.f,textarea.f{width:100%;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:#fff;color:var(--ink)}
+input.big{height:48px;font-size:17px;border-radius:10px}
+.btn{height:40px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--ink);white-space:nowrap}
+.btn.p{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:700}
+.btn.d{border-style:dashed;border-color:var(--blue);color:var(--blue);font-weight:700}
+.btn:disabled{opacity:.45;cursor:default}
+.x{width:34px;height:34px;flex-shrink:0;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--sub)}
+.sr{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid #EEF1F4;background:none;padding:10px 2px;color:inherit}
+.sr:last-child{border-bottom:0}
+.sr b{font-size:16px}
+.grid{display:grid;grid-template-columns:1fr;gap:12px}
+@media(min-width:760px){.grid{grid-template-columns:1fr 1fr}}
+ol.sl{margin:8px 0 0;padding-left:22px;font-size:14px;line-height:1.9}
+ol.sl li.hl{background:var(--hl);border-radius:4px;font-weight:700;margin-left:-4px;padding-left:4px}
+.vid{position:relative;width:100%;padding-top:56.25%;background:#2A3542;border-radius:8px;overflow:hidden}
+.vid iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.vopt{display:flex;align-items:center;gap:8px;width:100%;text-align:left;min-height:40px;padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--ink);font-size:14px}
+.vopt.on{border-color:var(--blue);background:#EFF4FF}
+a.res{display:flex;align-items:center;gap:10px;text-decoration:none;background:#F6F8FA;border-radius:8px;padding:10px 12px;min-height:44px;color:var(--ink);margin-top:6px}
+.num{width:30px;height:30px;border-radius:15px;background:var(--ink);color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.num.q{background:#B45309}
+.item.bad{border:1px solid #F59E0B}
+.link{padding:4px 0 8px 14px;margin-left:14px;border-left:2px solid #B6C2CE;font-size:13px;color:#3B4A58}
+.link.w{border-color:#F59E0B;color:#9A3412}
+.raw{font-size:12px;color:#8B98A5;margin-top:6px;white-space:pre-wrap;word-break:break-all}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#14202B;color:#fff;padding:10px 16px;border-radius:20px;font-size:14px;z-index:20;max-width:90%}
+.toast.err{background:var(--red)}
+.loading{padding:40px;text-align:center;color:var(--sub)}
+.foot{text-align:center;color:var(--sub);font-size:12px;padding:20px}
+.ok{background:#ECFDF5;border:1px solid #A7F3D0}
+.sugs{display:flex;flex-direction:column;margin-top:4px;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.sugs:empty{display:none}
+.sug{display:flex;gap:8px;align-items:center;text-align:left;border:0;border-bottom:1px solid #EEF1F4;background:#fff;padding:10px;font-size:15px;color:var(--ink)}
+.sug:last-child{border-bottom:0}
+.st{padding:6px 4px;border-top:1px solid #EEF1F4;font-size:14px}
+.st:first-child{border-top:0}
+.st.hl{background:var(--hl);border-radius:6px}
+.seq{font-size:13px;color:var(--sub);line-height:1.6;margin-top:2px}
+</style>
+</head>
+<body>
+<div id="app"><div class="loading">載入中…</div></div>
+<script>
+const BASE=ROOT;
+
+/* ================= 純計算（解析、比對），不碰畫面 ================= */
+/*PURE-START*/
+const SH=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'],FL=['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'];
+const baseKey=k=>{const m=String(k||'').match(/^[A-G](#|b)?/);return m?m[0]:''};
+function normKey(k){return String(k||'').replace(/♯/g,'#').replace(/♭/g,'b').replace(/\s+/g,'').replace(/[→>~]/g,'-');}
+/* 比對用：去掉空白標點、統一 祢/你、祂/他 */
+const norm=s=>String(s||'').toLowerCase().replace(/[祢袮妳]/g,'你').replace(/[祂她]/g,'他').replace(/[\s\p{P}\p{S}]/gu,'');
+function bigr(s){const m=new Map();for(let i=0;i<s.length-1;i++){const k=s.substr(i,2);m.set(k,(m.get(k)||0)+1);}return m;}
+function sim(a,b){
+  if(!a||!b)return 0;if(a===b)return 1;
+  if(b.includes(a)||a.includes(b))return 0.7+0.25*Math.min(a.length,b.length)/Math.max(a.length,b.length);
+  if(a.length<2||b.length<2)return 0;
+  const A=bigr(a),B=bigr(b);let n=0;A.forEach((v,k)=>{if(B.has(k))n+=Math.min(v,B.get(k));});
+  return Math.max(2*n/(a.length+b.length-2),0.92*2*lcs(a,b)/(a.length+b.length));
+}
+/* 最長共同子序列（少打、多打一兩個字也對得到） */
+function lcs(a,b){let p=new Array(b.length+1).fill(0);for(let i=1;i<=a.length;i++){const c=[0];for(let j=1;j<=b.length;j++)c[j]=a[i-1]===b[j-1]?p[j-1]+1:Math.max(p[j],c[j-1]);p=c;}return p[b.length];}
+function songKeys(s){return [s.name,...String(s.alias||'').split(/[,、，\/／;；|｜\n]/)].map(norm).filter(Boolean);}
+function bestMatches(name,songs,n){
+  const q=norm(name);if(!q)return [];
+  return songs.map(s=>({s,sc:Math.max(0,...(s._k||songKeys(s)).map(k=>sim(q,k)))})).filter(x=>x.sc>=0.35)
+    .sort((a,b)=>b.sc-a.sc||(b.s.count||0)-(a.s.count||0)).slice(0,n||3);
+}
+function ymd(y,m,d){m=+m;d=+d;if(m<1||m>12||d<1||d>31)return '';return y+'-'+String(m).padStart(2,'0')+'-'+String(d).padStart(2,'0');}
+const dayDiff=(a,b)=>Math.round((new Date(a+'T00:00:00')-new Date(b+'T00:00:00'))/86400000);
+/* 一行裡的日期、團別、聚會類型 */
+function headerInfo(line,today){
+  const o={date:'',team:'',type:''};
+  let m=line.match(/(20\d{2})\s*[\/.\-年]\s*(\d{1,2})\s*[\/.\-月]\s*(\d{1,2})/);
+  if(m)o.date=ymd(m[1],m[2],m[3]);
+  else if((m=line.match(/(?<![\d.\/])(\d{1,2})\s*[\/月]\s*(\d{1,2})(?![\d\/])/))){
+    let y=+today.slice(0,4),d=ymd(y,m[1],m[2]);
+    if(d){if(dayDiff(d,today)<-60)d=ymd(y+1,m[1],m[2]);else if(dayDiff(d,today)>300)d=ymd(y-1,m[1],m[2]);}
+    o.date=d;
+  }
+  if((m=line.match(/([ABCD])\s*團/)))o.team=m[1];else if(/混團/.test(line))o.team='混團';else if(/OPEN/i.test(line))o.team='OPEN';
+  if(/OPEN/i.test(line))o.type='OPEN之夜';else if(/主日/.test(line))o.type='主日';else if(/特會|特別聚會|聖誕|復活節|受難/.test(line))o.type='特別聚會';
+  return o;
+}
+const NUM_RE=/^\s*(?:\d{1,2}\s*[.、)）]|[（(]\d{1,2}[)）]|\d\uFE0F?\u20E3|[-–—•‧・*●○▪]\s*)\s*/;
+const HEAD_RE=/主日|聚會|敬拜|曲目|歌單|服事|流程|禮拜|練團|^[ABCD]\s*團|OPEN之夜/;
+const K='[A-G](?:#|b|♯|♭)?m?(?:\\s*[-→>~]\\s*[A-G](?:#|b|♯|♭)?m?)*';
+/* 一行歌：拆出歌名、調、速度 */
+function parseLine(line){
+  let s=String(line).replace(/https?:\/\/\S+/g,' ').replace(NUM_RE,'');
+  let key='',tempo='';
+  s=s.replace(/(?:bpm|BPM|♩\s*=?|速度)\s*[:：=]?\s*(\d{2,3})|(\d{2,3})\s*(?:bpm|BPM)/g,(m,a,b)=>{tempo=tempo||a||b;return ' ';});
+  s=s.replace(new RegExp('(?:key|Key|KEY)\\s*[:：=]?\\s*('+K+')'),(m,k)=>{key=k;return ' ';});
+  if(!key)s=s.replace(new RegExp('('+K+')\\s*調'),(m,k)=>{key=k;return ' ';});
+  if(!key){const re=new RegExp('(^|[^A-Za-z0-9#])('+K+')(?=$|[^A-Za-z0-9#])','g');let last=null,mm;
+    while((mm=re.exec(s))){last=mm;if(mm[0].length===0)re.lastIndex++;}
+    if(last){key=last[2];s=s.slice(0,last.index)+last[1]+' '+s.slice(last.index+last[0].length);}}
+  if(!tempo){const re=/(?<![\d:\/.])(\d{2,3})(?![\d:\/.])/g;let last=null,mm;while((mm=re.exec(s))){if(+mm[1]>=40&&+mm[1]<=220)last=mm;}
+    if(last){tempo=last[1];s=s.slice(0,last.index)+' '+s.slice(last.index+last[0].length);}}
+  let name=s.replace(/[（(][^)）]*[)）]/g,' ').replace(/[()（）\[\]【】「」『』《》<>|｜]/g,' ').replace(/\s+/g,' ').trim()
+    .replace(/^[^\p{L}\p{N}]+/u,'').replace(/[\-–—:：,，.。、\s]+$/,'').trim();
+  return {name,key:normKey(key),tempo};
+}
+/* 整段貼上的文字 → 草稿 */
+function parseText(text,songs,today){
+  const out={date:'',type:'',team:'',items:[]};
+  String(text||'').split(/\r?\n/).forEach(raw=>{
+    const line=raw.trim();if(!line)return;
+    const hd=headerInfo(line,today);
+    if(hd.date&&!out.date)out.date=hd.date;if(hd.team&&!out.team)out.team=hd.team;if(hd.type&&!out.type)out.type=hd.type;
+    const numbered=NUM_RE.test(line);
+    if(!numbered&&(hd.date||HEAD_RE.test(line)))return;
+    const p=parseLine(line);if(!p.name)return;
+    const m=bestMatches(p.name,songs,3),top=m[0];
+    if(!numbered&&!(top&&top.sc>=0.6)&&!p.key)return;
+    out.items.push(resolveItem({raw:line,name:p.name,key:p.key,tempo:p.tempo},songs,m));
+  });
+  return out;
+}
+/* 把歌名對到歌庫：很確定就直接選，不確定就留候選 */
+function resolveItem(it,songs,m){
+  m=m||bestMatches(it.name,songs,3);const top=m[0];
+  const sure=top&&(top.sc>=0.999||(top.sc>=0.8&&(!m[1]||m[1].sc<top.sc-0.1)));
+  return {raw:it.raw||'',name:sure?top.s.name:it.name,songId:sure?top.s.id:'',key:normKey(it.key||''),tempo:it.tempo||'',cands:m.map(x=>x.s.id),copy:true,isNew:false};
+}
+/*PURE-END*/
+
+/* ================= 狀態 ================= */
+const P={data:null,tab:'search',q:'',song:null,sort:'count',more:40,hist:8,vid:0,busy:false,result:null,d:null,exp:{},sc:{}};
+const SONG={};let SONGS=[];
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function run(fn,...a){return new Promise((res,rej)=>google.script.run.withSuccessHandler(res).withFailureHandler(e=>{toast((e&&e.message)||String(e),true);rej(e)})[fn](...a));}
+let toastT;function toast(m,err){let t=$('#toast');if(!t){t=document.createElement('div');t.id='toast';document.body.appendChild(t);}t.className='toast'+(err?' err':'');t.textContent=m;clearTimeout(toastT);toastT=setTimeout(()=>t.remove(),err?5000:1800);}
+const LS={get(k){try{const v=localStorage.getItem('yhp|'+k);return v?JSON.parse(v):null;}catch(e){return null;}},set(k,v){try{localStorage.setItem('yhp|'+k,JSON.stringify(v));}catch(e){}}};
+function today(){const t=new Date();return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');}
+const WD='日一二三四五六';
+function fmtDate(d){const t=new Date(d+'T00:00:00');return isNaN(t)?d:`${t.getMonth()+1}/${t.getDate()}（${WD[t.getDay()]}）`;}
+const teamTxt=t=>t&&t!=='OPEN'&&t!=='混團'?t+' 團':(t||'');
+const svcUrl=id=>BASE+'?s='+encodeURIComponent(id);
+let uidN=0;const uid=()=>'d'+(++uidN)+Date.now().toString(36);
+
+/* 草稿（存在這台裝置的瀏覽器，重新整理不會不見） */
+function newDraft(){return {text:'',date:'',type:'主日',team:'',target:'',items:[]};}
+P.d=LS.get('draft')||newDraft();
+P.d.items.forEach(it=>{if(!it.uid)it.uid=uid();});
+function saveDraft(){LS.set('draft',P.d);}
+
+/* ================= 資料整理 ================= */
+function index(data){
+  P.data=data;SONGS=data.songs;for(const k in SONG)delete SONG[k];
+  SONGS.forEach(s=>{SONG[s.id]=s;s._k=songKeys(s);s.h=[];});
+  const t=today();
+  data.services.forEach(sv=>sv.items.forEach((x,i)=>{const s=SONG[x[0]];if(s)s.h.push({sv,i,key:x[1],tempo:x[2]});}));
+  SONGS.forEach(s=>{
+    s.count=s.h.length;
+    const past=s.h.filter(x=>x.sv.date<=t);
+    s.last=past[0]?past[0].sv.date:'';s.next=(s.h.filter(x=>x.sv.date>t).pop()||{sv:{}}).sv.date||'';
+    const kc={};s.h.forEach(x=>{const k=baseKey(x.key);if(k)kc[k]=(kc[k]||0)+1;});
+    s.keys=Object.keys(kc).sort((a,b)=>kc[b]-kc[a]);
+    s.lastKey=(s.h.find(x=>x.key)||{}).key||'';
+    const tp=s.h.map(x=>parseFloat(x.tempo)).filter(v=>v>20&&v<300);
+    s.lastTempo=tp[0]||'';s.tmin=tp.length?Math.min(...tp):0;s.tmax=tp.length?Math.max(...tp):0;
+  });
+  /* 草稿裡的歌重新對一次（歌庫可能有新歌） */
+  P.d.items.forEach(it=>{if(it.songId&&!SONG[it.songId])it.songId='';});
+}
+function loadData(){return run('pickData').then(d=>{LS.set('data',d);index(d);render();return d;});}
+
+/* ================= 畫面 ================= */
+function render(){
+  const app=$('#app');
+  let h=`<div class="bar"><div class="in"><div class="t">🎵 選歌小幫手｜YHCH 敬拜</div><a href="${esc(BASE)}">⌂ 主頁</a><a href="${esc(BASE+'?page=setlist')}">📋 曲序</a></div>
+  <div class="tabs"><button class="${P.tab==='search'?'on':''}" data-act="tab" data-v="search">查歌</button><button class="${P.tab==='draft'?'on':''}" data-act="tab" data-v="draft">曲序草稿${P.d.items.length?'（'+P.d.items.length+'）':''}</button></div></div><div class="wrap">`;
+  if(!P.data)h+='<div class="loading">載入中…</div>';
+  else if(P.tab==='search')h+=`<div class="sec"><div class="row"><input id="q" class="f big" placeholder="輸入歌名（例如：主我神、不停讚美）" value="${esc(P.q)}" autocomplete="off">${P.q?'<button class="x" data-act="clearQ" aria-label="清除">×</button>':''}</div></div><div id="res">${viewRes()}</div>`;
+  else h+=viewDraft();
+  if(P.data)h+=`<div class="foot">共 ${SONGS.length} 首歌・${P.data.services.length} 場聚會｜資料時間 ${esc(P.data.at)}</div>`;
+  app.innerHTML=h+'</div>';
+}
+function renderRes(){const r=$('#res');if(r)r.innerHTML=viewRes();else render();}
+
+/* ---------- 查歌 ---------- */
+function songLine(s){
+  const info=s.count?`用過 ${s.count} 次・最近 ${esc(s.last||s.next)}${s.keys.length?'・'+s.keys.slice(0,3).map(esc).join('、'):''}`:'還沒唱過';
+  return `<button class="sr" data-act="song" data-id="${esc(s.id)}"><b>${esc(s.name)}</b>${s.alias?` <span class="muted">${esc(s.alias)}</span>`:''}<div class="muted" style="margin-top:2px">${info}</div></button>`;
+}
+function viewRes(){
+  if(P.song)return viewSong(SONG[P.song]);
+  const q=P.q.trim();
+  if(q){const m=bestMatches(q,SONGS,30);
+    return `<div class="sec"><div class="card">${m.map(x=>songLine(x.s)).join('')||`<div class="muted">找不到「${esc(q)}」。可以到「曲序草稿」直接加成新歌。</div>`}</div></div>`;}
+  const t=today(),list=SONGS.slice();
+  const by={count:(a,b)=>b.count-a.count||(a.last<b.last?1:-1),recent:(a,b)=>(b.last||'')>(a.last||'')?1:-1,old:(a,b)=>(a.last||'9')<(b.last||'9')?-1:1};
+  let arr=P.sort==='old'?list.filter(s=>s.count).sort(by.old):list.sort(by[P.sort]);
+  const ch=[['count','最常唱'],['recent','最近唱過'],['old','很久沒唱']];
+  return `<div class="sec"><div class="chips">${ch.map(c=>`<button class="chip ${P.sort===c[0]?'on':''}" data-act="sort" data-v="${c[0]}">${c[1]}</button>`).join('')}</div></div>
+   <div class="sec"><div class="card">${arr.slice(0,P.more).map(songLine).join('')||'<div class="muted">沒有歌</div>'}</div>
+   ${arr.length>P.more?'<button class="btn" style="width:100%" data-act="moreSongs">顯示更多</button>':''}</div>`;
+}
+/* 注意：Google 送出網頁時會把程式裡「兩個斜線」之後的字當成註解刪掉，所以網址不能直接寫 https 加兩個斜線 */
+const YT_EMBED='https:'+'/'+'/www.youtube.com/embed/';
+function vidId(u){let m=String(u).match(/(?:youtu\.be\/|v=|embed\/|shorts\/|live\/)([\w-]{11})/);if(m)return YT_EMBED+m[1];m=String(u).match(/list=([\w-]+)/);return m?YT_EMBED+'videoseries?list='+m[1]:'';}
+function viewSong(s){
+  if(!s)return '<div class="sec muted">找不到這首歌</div>';
+  const inDraft=P.d.items.some(it=>it.songId===s.id);
+  let h=`<div class="sec"><div class="card"><div class="row wr"><span style="font-size:24px;font-weight:700" class="grow">${esc(s.name)}</span>
+    <button class="btn ${inDraft?'':'p'}" data-act="toDraft" data-id="${esc(s.id)}">${inDraft?'已在草稿裡 ✓':'＋ 加進草稿'}</button></div>
+    <div class="chips" style="gap:6px;margin-top:8px">${s.keys.length?`<span class="badge k">常用調 ${s.keys.slice(0,3).map(esc).join('、')}</span>`:''}${s.tmin?`<span class="badge">BPM ${s.tmin===s.tmax?s.tmin:s.tmin+'–'+s.tmax}</span>`:''}<span class="badge">用過 ${s.count} 次</span>${s.last?`<span class="badge">最近 ${esc(s.last)}</span>`:''}${s.next?`<span class="badge w">已排 ${esc(s.next)}</span>`:''}</div>
+    ${s.alias?`<div class="muted" style="margin-top:8px">別名：${esc(s.alias)}</div>`:''}${s.note?`<div style="margin-top:8px;font-size:14px;line-height:1.6;white-space:pre-wrap">${esc(s.note)}</div>`:''}</div></div>`;
+  // 過去曲序
+  const hist=s.h.slice(0,P.hist).map(x=>{const sv=x.sv;
+    return `<div class="card"><div class="row wr"><b>${esc(sv.date)}</b><span class="badge">${esc(sv.type)}${sv.team?'・'+esc(teamTxt(sv.team)):''}</span><span class="badge k">${esc(x.key||'?')}${x.tempo?' / '+esc(x.tempo):''}</span><span class="grow"></span><button class="btn" style="height:30px;padding:0 10px;font-size:13px" data-act="struct" data-id="${esc(sv.id)}">${P.exp[sv.id]?'收起':'看曲序'}</button><a href="${esc(svcUrl(sv.id))}" style="font-size:13px">打開這場 ↗</a></div>
+    ${P.exp[sv.id]?structHtml(sv.id,x.i):`<ol class="sl">${sv.items.map((y,i)=>{const z=SONG[y[0]];return `<li class="${i===x.i?'hl':''}">${z&&i!==x.i?`<a href="#" data-act="song" data-id="${esc(z.id)}" style="color:inherit;text-decoration:none">${esc(z.name)}</a>`:esc(z?z.name:'(找不到歌曲)')} <span class="muted">${esc(y[1]||'')}${y[2]?'・'+esc(y[2]):''}</span></li>`;}).join('')}</ol>`}</div>`;}).join('');
+  const left=`<div><div class="h2">📋 過去曲序（新→舊）</div>${hist||'<div class="card muted">還沒有在聚會裡唱過</div>'}${s.h.length>P.hist?'<button class="btn" style="width:100%" data-act="moreHist">看更早的</button>':''}</div>`;
+  // YouTube
+  const vs=s.v.filter(v=>v.u),cur=vs[P.vid]||vs[0],src=cur?vidId(cur.u):'';
+  const right=`<div><div class="h2">▶️ YouTube</div><div class="card">${cur?(src?`<div class="vid"><iframe src="${esc(src)}" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>`:`<a class="res" href="${esc(cur.u)}" target="_blank" rel="noopener">開啟連結 ↗</a>`)
+     +`<div style="display:flex;flex-direction:column;gap:6px;margin-top:8px">${vs.map((v,i)=>`<div class="row"><button class="vopt grow ${v===cur?'on':''}" data-act="vid" data-i="${i}">${esc(v.t||'參考影片')}</button><a href="${esc(v.u)}" target="_blank" rel="noopener" class="muted" style="font-size:12px;white-space:nowrap">YouTube ↗</a></div>`).join('')}</div>`
+     :'<div class="muted">還沒有參考影片。可以在敬拜網站的排練模式加。</div>'}</div></div>`;
+  h+=`<div class="sec"><div class="grid">${left}${right}</div></div>`;
+  h+=`<div class="sec"><div class="h2">🎼 樂譜</div><div class="card">${s.c.length?s.c.map(c=>`<a class="res" href="${esc(c.u)}" target="_blank" rel="noopener"><span class="grow">${esc(c.t||'樂譜')}</span>↗</a>`).join(''):'<div class="muted">還沒有樂譜</div>'}</div></div>`;
+  return h;
+}
+
+/* 過去某一場：每首歌的段落順序（不離開選歌小幫手） */
+function structHtml(id,cur){
+  const d=P.sc[id];if(!d)return '<div class="muted" style="margin-top:8px">載入中…</div>';
+  return `<div style="margin-top:8px">${d.items.map((it,i)=>`<div class="st ${i===cur?'hl':''}"><b style="font-weight:700">${i+1}. ${esc(it.song.歌名)}</b> <span class="muted">${esc(it.q.調性||'')}${it.q.速度?'・'+esc(it.q.速度):''}</span>
+    <div class="seq">${it.sections.length?it.sections.map(p=>esc(p.段落名)+(p.小節數?'<span style="opacity:.7">（'+esc(p.小節數)+'）</span>':'')).join('・'):'沒有段落資料'}</div></div>`).join('')}</div>`;
+}
+
+/* ---------- 曲序草稿 ---------- */
+function nearUse(s,date,skip){
+  if(!s||!date)return null;let best=null;
+  s.h.forEach(x=>{if(x.sv.id===skip)return;const dd=dayDiff(x.sv.date,date);if(Math.abs(dd)<=28&&(!best||Math.abs(dd)<Math.abs(best.dd)))best={dd,sv:x.sv};});
+  return best;
+}
+function viewDraft(){
+  const D=P.d,t=today();let h='';
+  if(P.result){const r=P.result;h+=`<div class="sec"><div class="card ok"><b>✅ 已寫進資料庫：${esc(fmtDate(r.date))} ${esc(r.type||'')}${r.team?'・'+esc(teamTxt(r.team)):''}</b>
+    <div class="muted" style="margin-top:6px">${r.added.map(a=>esc(a.name)+'（'+esc(a.key||'?')+(a.copiedFrom?'，套用 '+esc(a.copiedFrom.slice(1,9))+' 的編排':'')+'）').join('、')}</div>
+    <div class="row" style="margin-top:10px"><a class="btn p" style="line-height:40px;text-decoration:none" href="${esc(svcUrl(r.id))}">打開這場聚會 →</a><button class="btn" data-act="closeResult">關閉</button></div></div></div>`;}
+  // 貼上
+  h+=`<div class="sec"><div class="card"><div class="h2">貼上歌單</div>
+   <textarea class="f" id="paste" rows="6" placeholder="把帶領在 LINE 傳的歌單整段貼上，例如：&#10;12/6 主日 B團&#10;1. 不停讚美祢 G&#10;2. 主我神 C 67&#10;3. 我心堅定於祢 A-C">${esc(D.text)}</textarea>
+   <div class="row wr" style="margin-top:8px"><button class="btn p" data-act="parse">整理成草稿</button></div>
+   <div class="muted" style="margin-top:6px">會自動比對歌名、調和速度；對不到的歌會請你挑。</div></div></div>`;
+  // 聚會資訊
+  const same=D.date?P.data.services.filter(s=>s.date===D.date):[];
+  h+=`<div class="sec"><div class="card"><div class="h2">這份曲序要放到</div>
+   <div class="row wr"><input class="f" type="date" data-dd="date" value="${esc(D.date)}" style="flex:1 1 150px"><select class="f" data-dd="type" style="flex:1 1 110px">${['主日','OPEN之夜','特別聚會'].map(x=>`<option ${x===D.type?'selected':''}>${x}</option>`).join('')}</select>
+   <select class="f" data-dd="team" style="flex:1 1 90px"><option value="">團別</option>${['A','B','C','D','OPEN','混團'].map(x=>`<option ${x===D.team?'selected':''}>${x}</option>`).join('')}</select></div>
+   ${same.length?`<div style="margin-top:8px"><select class="f" data-dd="target"><option value="">新建一場聚會</option>${same.map(s=>`<option value="${esc(s.id)}" ${s.id===D.target?'selected':''}>加到已經有的：${esc(fmtDate(s.date))} ${esc(s.type)}${s.team?'・'+esc(teamTxt(s.team)):''}（${s.items.length} 首${s.items.length?'：'+s.items.map(x=>SONG[x[0]]?SONG[x[0]].name:'').join('、'):''}）</option>`).join('')}</select>
+     ${!D.target?`<div class="muted" style="margin-top:4px">⚠️ 這天已經有聚會了，要加到那一場可以在上面選。</div>`:''}</div>`:''}
+   ${D.date&&D.date<t?'<div class="muted" style="margin-top:6px">⚠️ 這個日期已經過了</div>':''}</div></div>`;
+  // 曲序
+  h+=`<div class="sec"><div class="h2">曲序</div>`;
+  D.items.forEach((it,i)=>{
+    const s=SONG[it.songId],ok=!!s||it.isNew,nx=D.items[i+1];
+    let body='';
+    if(s){const nu=nearUse(s,D.date,D.target),dup=D.items.findIndex(x=>x.songId===it.songId)!==i;
+      body+=`<div class="muted" style="margin-top:6px">${s.count?`用過 ${s.count} 次・上次 ${esc(s.last||s.next)} ${esc(s.lastKey)} 調${s.lastTempo?'・♩'+s.lastTempo:''}`:'資料庫裡有，但還沒在聚會唱過'}
+        ${nu?` <span class="badge w">${nu.dd<0?(-nu.dd)+' 天前':nu.dd>0?nu.dd+' 天後':'同一天'}・${esc(teamTxt(nu.sv.team)||nu.sv.type)}也唱</span>`:''}${dup?' <span class="badge r">重複</span>':''}</div>`;}
+    else if(it.isNew)body+=`<div class="muted" style="margin-top:6px">會新增成新歌〈${esc(it.name)}〉 <button class="btn" style="height:30px;font-size:13px" data-act="unNew" data-u="${it.uid}">取消</button></div>`;
+    else{const cs=(it.cands||[]).map(id=>SONG[id]).filter(Boolean);
+      body+=`<div style="margin-top:8px;font-size:14px;color:#92400E">對不到〈${esc(it.name)}〉，是哪一首？</div><div class="chips" style="margin-top:6px;gap:6px">${cs.map(c=>`<button class="chip s" data-act="pick" data-u="${it.uid}" data-id="${esc(c.id)}">${esc(c.name)}</button>`).join('')}<button class="chip s" data-act="markNew" data-u="${it.uid}">＋ 當成新歌</button></div>
+        <input class="f" style="margin-top:6px" data-sug="${it.uid}" placeholder="或輸入歌名找" autocomplete="off"><div class="sugs" data-for="${it.uid}"></div>`;}
+    h+=`<div class="card item ${ok?'':'bad'}" style="margin-bottom:0"><div class="row"><div class="num ${ok?'':'q'}">${i+1}</div>
+      <div class="grow" style="font-size:17px;font-weight:700">${esc(s?s.name:it.name)}${s?` <a href="#" data-act="song" data-id="${esc(s.id)}" style="font-size:12px;font-weight:400">看歌曲</a>`:''}</div>
+      <input class="f" data-di="key" data-u="${it.uid}" value="${esc(it.key)}" placeholder="${esc(s&&s.lastKey?s.lastKey:'調')}" style="width:70px"></div>
+      ${body}
+      ${it.raw?`<div class="raw">原文：${esc(it.raw)}</div>`:''}
+      <div class="row wr" style="margin-top:8px">${s?`<label class="row grow" style="font-size:13px"><input type="checkbox" data-di="copy" data-u="${it.uid}" ${it.copy?'checked':''}> 套用上次的編排（和弦自動轉調）</label>`:'<span class="grow"></span>'}
+      <button class="btn" data-act="mv" data-u="${it.uid}" data-dir="-1" ${i?'':'disabled'}>↑</button><button class="btn" data-act="mv" data-u="${it.uid}" data-dir="1" ${nx?'':'disabled'}>↓</button><button class="x" data-act="rm" data-u="${it.uid}" aria-label="移除">×</button></div></div>`;
+    if(nx){const k1=baseKey(it.key||(s&&s.lastKey)),n2=SONG[nx.songId],k2=baseKey(nx.key||(n2&&n2.lastKey));
+      h+=`<div class="link ${k1&&k2&&k1!==k2?'w':''}"><b>${esc(k1||'?')} → ${esc(k2||'?')}</b>${k1&&k2&&k1!==k2?'　要轉調':''}</div>`;}
+  });
+  if(!D.items.length)h+='<div class="card muted">還沒有歌。貼上歌單按「整理成草稿」，或從下面／「查歌」加歌。</div>';
+  h+=`<div class="card" style="margin-top:12px"><div class="row"><input class="f grow" id="addName" data-sug="add" placeholder="加一首歌：輸入歌名" autocomplete="off"><button class="btn d" data-act="add">＋ 加入</button></div><div class="sugs" data-for="add"></div></div></div>`;
+  // 送出
+  const bad=D.items.filter(it=>!SONG[it.songId]&&!it.isNew).length;
+  h+=`<div class="sec"><div class="card"><div class="row wr"><button class="btn p grow" data-act="create" ${P.busy||!D.items.length?'disabled':''}>${P.busy?'寫入中…（每首約 2–3 秒）':D.target?'加到這場聚會':'建立聚會並寫進資料庫'}</button><button class="btn" data-act="clear" ${P.busy?'disabled':''}>清空草稿</button></div>
+   ${bad?`<div class="muted" style="margin-top:6px;color:#92400E">還有 ${bad} 首沒對到歌</div>`:''}<div class="muted" style="margin-top:6px">寫進去之後，聚會狀態是「草稿」，大家可以在敬拜網站繼續改段落和提醒。</div></div></div>`;
+  return h;
+}
+
+/* ================= 草稿操作 ================= */
+const itemOf=u=>P.d.items.find(x=>x.uid===u);
+function addSong(s,key){P.d.items.push({uid:uid(),raw:'',name:s.name,songId:s.id,key:key||'',tempo:'',cands:[],copy:true,isNew:false});saveDraft();}
+function findByName(v){const n=norm(v);return SONGS.find(s=>s._k.includes(n));}
+
+/* ================= 事件 ================= */
+/* 打中文時（注音、拼音選字中）不要動作，選完字才更新，避免字重複或被搶去選歌 */
+function onType(el){
+  if(el.id==='q'){P.q=el.value;P.song=null;P.vid=0;renderRes();}
+  if(el.id==='paste'){P.d.text=el.value;saveDraft();}
+  if(el.dataset&&el.dataset.sug){const box=document.querySelector('.sugs[data-for="'+el.dataset.sug+'"]');if(box)box.innerHTML=sugHtml(el.value);}
+}
+document.addEventListener('input',e=>{if(e.isComposing)return;onType(e.target);});
+document.addEventListener('compositionend',e=>onType(e.target));
+document.addEventListener('keydown',e=>{
+  if(e.isComposing||e.keyCode===229||e.key!=='Enter')return;
+  const el=e.target;
+  if(el.id==='q'){const m=bestMatches(P.q,SONGS,1)[0];if(m){P.song=m.s.id;P.hist=8;P.vid=0;renderRes();el.blur();}}
+  else if(el.id==='addName'){e.preventDefault();$('[data-act="add"]').click();}
+  else if(el.dataset&&el.dataset.sug){const b=document.querySelector('.sugs[data-for="'+el.dataset.sug+'"] .sug');if(b){e.preventDefault();b.click();}}
+});
+function sugHtml(v){return v.trim()?bestMatches(v,SONGS,6).map(x=>`<button class="sug" data-act="sug" data-id="${esc(x.s.id)}"><span class="grow">${esc(x.s.name)}</span><span class="muted">${x.s.count?'用過 '+x.s.count+' 次':''}</span></button>`).join(''):'';}
+document.addEventListener('change',e=>{const el=e.target,ds=el.dataset;
+  if(ds.dd){P.d[ds.dd]=el.value;if(ds.dd==='date')P.d.target='';saveDraft();render();return;}
+  if(ds.di){const it=itemOf(ds.u);if(!it)return;it[ds.di]=el.type==='checkbox'?el.checked:normKey(el.value);saveDraft();render();return;}
+});
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b||b.disabled)return;const a=b.dataset.act,ds=b.dataset;
+  if(b.tagName==='A')e.preventDefault();
+  switch(a){
+  case 'tab':P.tab=ds.v;render();window.scrollTo(0,0);break;
+  case 'clearQ':P.q='';P.song=null;render();$('#q').focus();break;
+  case 'sort':P.sort=ds.v;P.more=40;renderRes();break;
+  case 'moreSongs':P.more+=40;renderRes();break;
+  case 'moreHist':P.hist+=10;renderRes();break;
+  case 'song':P.tab='search';P.song=ds.id;P.q=SONG[ds.id]?SONG[ds.id].name:'';P.hist=8;P.vid=0;render();window.scrollTo(0,0);break;
+  case 'vid':P.vid=+ds.i;renderRes();break;
+  case 'struct':{const id=ds.id;if(P.exp[id]){delete P.exp[id];renderRes();break;}
+    P.exp[id]=1;renderRes();
+    if(!P.sc[id])run('getService',id).then(d=>{P.sc[id]=d;renderRes();}).catch(()=>{delete P.exp[id];renderRes();});break;}
+  case 'toDraft':{const s=SONG[ds.id];if(!s||P.d.items.some(x=>x.songId===s.id))break;addSong(s,'');toast('已加進草稿（第 '+P.d.items.length+' 首）');render();break;}
+  case 'parse':{const txt=($('#paste')||{}).value||'';if(!txt.trim()){toast('先貼上歌單',true);break;}
+    if(P.d.items.length&&!confirm('用這段文字重新整理？目前草稿裡的 '+P.d.items.length+' 首會被取代。'))break;
+    const r=parseText(txt,SONGS,today());applyParsed(r,txt);break;}
+  case 'pick':{const it=itemOf(ds.u),s=SONG[ds.id];if(it&&s){it.songId=s.id;it.name=s.name;it.isNew=false;saveDraft();render();}break;}
+  case 'markNew':{const it=itemOf(ds.u);if(it){it.isNew=true;saveDraft();render();}break;}
+  case 'unNew':{const it=itemOf(ds.u);if(it){it.isNew=false;saveDraft();render();}break;}
+  case 'mv':{const L=P.d.items,i=L.findIndex(x=>x.uid===ds.u),j=i+ +ds.dir;if(i<0||j<0||j>=L.length)break;[L[i],L[j]]=[L[j],L[i]];saveDraft();render();break;}
+  case 'rm':P.d.items=P.d.items.filter(x=>x.uid!==ds.u);saveDraft();render();break;
+  case 'add':{const v=($('#addName')||{}).value||'';if(!v.trim())break;const s=findByName(v);
+    if(s)addSong(s,'');else{const it=resolveItem({name:v.trim()},SONGS);it.uid=uid();P.d.items.push(it);}saveDraft();render();break;}
+  case 'clear':if(P.d.items.length&&!confirm('清空整份草稿？'))break;P.d=newDraft();saveDraft();render();break;
+  case 'closeResult':P.result=null;render();break;
+  case 'create':create();break;
+  case 'sug':{const f=b.closest('.sugs').dataset.for,s=SONG[ds.id];if(!s)break;
+    if(f==='add')addSong(s,'');else{const it=itemOf(f);if(it){it.songId=s.id;it.name=s.name;it.isNew=false;}}
+    saveDraft();render();break;}
+  }
+});
+function applyParsed(r,txt){
+  const D=P.d;D.text=txt;D.items=r.items.map(it=>Object.assign(it,{uid:uid()}));
+  if(r.date)D.date=r.date;if(r.type)D.type=r.type;if(r.team)D.team=r.team;
+  D.target='';
+  if(D.date){const ex=P.data.services.find(s=>s.date===D.date&&D.team&&s.team===D.team&&!s.items.length);if(ex)D.target=ex.id;}
+  saveDraft();render();
+  const miss=D.items.filter(x=>!x.songId).length;
+  toast(`整理出 ${D.items.length} 首`+(miss?`，${miss} 首要你確認`:''));
+}
+async function create(){
+  const D=P.d;
+  if(!D.target&&!D.date){toast('請選日期',true);return;}
+  const bad=D.items.filter(it=>!SONG[it.songId]&&!it.isNew);
+  if(bad.length){toast('還有 '+bad.length+' 首沒對到歌：先選一首，或按「當成新歌」',true);return;}
+  const tg=D.target&&P.data.services.find(s=>s.id===D.target);
+  const where=tg?`${fmtDate(tg.date)} ${tg.type}${tg.team?'・'+teamTxt(tg.team):''}（已經有的那場）`:`${fmtDate(D.date)} ${D.type}${D.team?'・'+teamTxt(D.team):''}（新建）`;
+  if(!confirm(`要把 ${D.items.length} 首歌寫進 ${where} 嗎？`))return;
+  const items=D.items.map(it=>{const s=SONG[it.songId];return {songId:s?s.id:'',name:s?s.name:it.name,key:it.key||(s?s.lastKey:''),copy:!!(s&&it.copy)};});
+  P.busy=true;render();
+  try{
+    const r=await run('createFromDraft',{target:D.target,date:D.date,type:D.type,team:D.team,items});
+    P.result={id:r.id,added:r.added,date:tg?tg.date:D.date,type:tg?tg.type:D.type,team:tg?tg.team:D.team};
+    P.d=newDraft();saveDraft();
+    loadData().catch(()=>{});
+  }catch(_){}finally{P.busy=false;render();window.scrollTo(0,0);}
+}
+
+/* ================= 啟動 ================= */
+(function(){
+  const st=LS.get('data');if(st){try{index(st);}catch(e){}}
+  render();
+  loadData().catch(()=>{if(!P.data)$('#app').innerHTML='<div class="loading">載入失敗，請重新整理</div>';});
+  try{google.script.url.getLocation(loc=>{const p=loc.parameter||{};if(p.tab==='draft'){P.tab='draft';render();}});}catch(e){}
+})();
+</script>
+</body>
+</html>

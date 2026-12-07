@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>找譜區｜YHCH 敬拜</title>
+<script src="app.js"></script>
+<style>
+:root{--bg:#F3F5F7;--card:#FFFFFF;--ink:#14202B;--sub:#5B6875;--line:#DCE2E8;--blue:#1D4ED8;--gold:#F5B83D;--red:#B91C1C}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;background:var(--bg);color:var(--ink);-webkit-text-size-adjust:100%}
+button,input,select{font-family:inherit;font-size:15px}
+button{cursor:pointer}
+a{color:var(--blue)}
+.bar{position:sticky;top:0;z-index:5;background:#14202B;color:#fff}
+.bar .in{max-width:960px;margin:0 auto;display:flex;align-items:center;gap:8px;padding:10px 14px}
+.bar .t{flex:1;min-width:0;font-weight:700;font-size:17px}
+.bar a{height:36px;line-height:34px;padding:0 12px;border-radius:18px;border:1px solid #3B4A58;color:#fff;text-decoration:none;font-size:14px;font-weight:700;white-space:nowrap}
+.wrap{max-width:960px;margin:0 auto;padding:12px 14px 90px}
+.card{background:var(--card);border-radius:12px;padding:12px 14px;box-shadow:0 1px 2px rgba(20,32,43,.08);margin-bottom:10px}
+input.f,select.f{width:100%;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:#fff;color:var(--ink);height:40px}
+input.big{height:48px;font-size:17px;border-radius:10px}
+.row{display:flex;align-items:center;gap:8px}
+.wr{flex-wrap:wrap}
+.grow{flex:1;min-width:0}
+.muted{color:var(--sub);font-size:13px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{height:34px;padding:0 12px;border-radius:17px;border:1px solid var(--line);background:#fff;color:var(--ink);font-size:14px}
+.chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.sel2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.badge{display:inline-block;font-size:12px;padding:3px 8px;border-radius:6px;background:#EEF1F4;color:#33414E;white-space:nowrap}
+.badge.u{background:#DBEAFE;color:#1E3A8A}
+.badge.w{background:#FEF3C7;color:#92400E}
+.song{cursor:pointer}
+.song .nm{font-size:17px;font-weight:700}
+.meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.cl{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+a.ch{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 12px;border-radius:8px;background:#EFF4FF;border:1px solid #C7D7FE;color:var(--blue);font-size:14px;font-weight:700;text-decoration:none}
+.btn{height:40px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--ink);white-space:nowrap}
+.btn.p{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:700}
+.btn.s{height:34px;padding:0 10px;font-size:14px}
+.btn.del{color:var(--red)}
+.btn:disabled{opacity:.45;cursor:default}
+.lab{font-size:13px;color:var(--sub);margin:10px 0 4px}
+.crow{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid #EEF1F4}
+.crow:first-child{border-top:0}
+.crow select{width:120px;height:36px}
+.note{background:#FFFBEB;border:1px solid #FDE68A;border-radius:10px;padding:10px 12px;font-size:13px;color:#78350F;line-height:1.6}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#14202B;color:#fff;padding:10px 16px;border-radius:20px;font-size:14px;z-index:20;max-width:90%}
+.toast.err{background:var(--red)}
+.loading{padding:40px;text-align:center;color:var(--sub)}
+.more{display:block;width:100%;margin-top:4px}
+.pgn{font-size:12px;font-weight:400;opacity:.75}
+/* 看譜：多頁往下捲 */
+.vw{position:fixed;inset:0;z-index:30;background:#0E1620;display:flex;flex-direction:column}
+.vw .vh{display:flex;align-items:center;gap:8px;padding:8px 10px;background:#14202B;color:#fff}
+.vw .vh .t{flex:1;min-width:0;font-weight:700;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vw .vh a,.vw .vh button{height:36px;line-height:34px;padding:0 12px;border-radius:18px;border:1px solid #3B4A58;background:transparent;color:#fff;text-decoration:none;font-size:14px;white-space:nowrap}
+.vw .vh .pg{font-size:13px;color:#C9D3DC;white-space:nowrap}
+.vw .vb{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;background:#fff}
+.vw .vb img{display:block;width:100%;max-width:1100px;height:auto;margin:0 auto}
+.vw .vb img+img{border-top:6px solid #D5DBE1}
+body.vwo{overflow:hidden}
+</style>
+</head>
+<body>
+<div class="bar"><div class="in"><a href="" id="homeLink">← 主頁</a><div class="t" id="title">🎼 找譜區</div></div></div>
+<div class="wrap" id="app"><div class="loading">載入中…</div></div>
+<script>
+const BASE=ROOT;
+const INST=['和弦譜','鋼琴/KB','吉他','Bass','鼓','Vocal 和聲','其他'];
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>String(s||'').toLowerCase().replace(/[祢袮妳]/g,'你').replace(/[祂她]/g,'他').replace(/[\s\p{P}\p{S}]/gu,'');
+document.getElementById('homeLink').href=BASE;
+
+let SONGS=null;
+const F={q:'',inst:'',unit:'',album:'',has:false};
+let OPEN=null,SHOWN=40;
+
+function toast(m,err){const t=document.createElement('div');t.className='toast'+(err?' err':'');t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),err?4000:2000);}
+function run(fn,...a){return new Promise((ok,no)=>google.script.run.withSuccessHandler(ok).withFailureHandler(e=>{toast((e&&e.message)||'存檔失敗，請重新整理',true);no(e);})[fn](...a));}
+function save(){try{localStorage.setItem('yh|charts',JSON.stringify(SONGS));}catch(e){}}
+/* 舊資料的「鋼琴KB」「Vocal和聲」當成同一類 */
+function instOf(c){const v=String(c.inst||'').trim();if(!v)return '未分類';const k=v.replace(/[\s\/]/g,'');return INST.find(i=>i.replace(/[\s\/]/g,'')===k)||v;}
+/* 多頁譜：「頁面」欄的每頁圖片 */
+function pagesOf(c){return String(c.pages||'').split(',').map(x=>x.trim()).filter(x=>/^[\w-]{20,}$/.test(x));}
+function pgTag(c){const n=pagesOf(c).length;return n>1?` <span class="pgn">${n} 頁</span>`:'';}
+function viewChart(c){const pg=pagesOf(c);if(!pg.length)return false;
+  const s=SONGS.find(x=>x.charts.includes(c));
+  const v=document.createElement('div');v.className='vw';v.id='vw';
+  v.innerHTML=`<div class="vh"><button id="vwX" aria-label="關閉">✕</button><div class="t">${esc(s?s.name:'')}・${esc(instOf(c))}${c.name&&c.name!=='樂譜'?'・'+esc(c.name):''}</div>${pg.length>1?`<span class="pg" id="vwP">1 / ${pg.length} 頁</span>`:''}<a href="${esc(c.url)}" target="_blank" rel="noopener">↗ 原檔</a></div>
+  <div class="vb" id="vwB">${pg.map((id,k)=>`<img src="https:${'/'}${'/'}lh3.googleusercontent.com/d/${esc(id)}=w2000" alt="第 ${k+1} 頁"${k?' loading="lazy"':''}>`).join('')}</div>`;
+  document.body.appendChild(v);document.body.classList.add('vwo');
+  const b=document.getElementById('vwB'),p=document.getElementById('vwP');
+  if(p)b.onscroll=()=>{const im=[...b.querySelectorAll('img')],y=b.scrollTop+b.clientHeight/3;let k=0;im.forEach((x,j)=>{if(x.offsetTop<=y)k=j;});p.textContent=(k+1)+' / '+im.length+' 頁';};
+  document.getElementById('vwX').onclick=closeView;return true;}
+function closeView(){const v=document.getElementById('vw');if(v)v.remove();document.body.classList.remove('vwo');}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeView();});
+/* 點樂譜：有每頁圖片就在這裡看，沒有就照舊開連結 */
+document.addEventListener('click',e=>{const a=e.target.closest('a[data-cid]');if(!a||!SONGS)return;let c=null;SONGS.some(s=>(c=s.charts.find(x=>x.id===a.dataset.cid)));if(c&&viewChart(c))e.preventDefault();});
+
+/* ---------- 篩選 ---------- */
+function units(){const m={};SONGS.forEach(s=>{if(s.unit)m[s.unit]=(m[s.unit]||0)+1;});return Object.keys(m).sort((a,b)=>m[b]-m[a]||a.localeCompare(b,'zh-Hant')).map(u=>[u,m[u]]);}
+function albums(){const m={};SONGS.forEach(s=>{if(s.album&&(!F.unit||s.unit===F.unit))m[s.album]=(m[s.album]||0)+1;});return Object.keys(m).sort((a,b)=>a.localeCompare(b,'zh-Hant')).map(u=>[u,m[u]]);}
+function filtered(){
+  const q=norm(F.q);
+  return SONGS.filter(s=>{
+    if(F.unit&&s.unit!==F.unit)return false;
+    if(F.album&&s.album!==F.album)return false;
+    if(F.inst&&!s.charts.some(c=>instOf(c)===F.inst))return false;
+    if(F.has&&!s.charts.length)return false;
+    if(q){const hay=[s.name,s.alias,s.unit,s.album].map(norm).join('|');if(!hay.includes(q))return false;}
+    return true;
+  }).sort((a,b)=>(b.charts.length?1:0)-(a.charts.length?1:0)||b.count-a.count||a.name.localeCompare(b.name,'zh-Hant'));
+}
+
+/* ---------- 畫面 ---------- */
+function render(){
+  if(OPEN)return renderSong();
+  document.getElementById('title').textContent='🎼 找譜區';
+  const us=units(),as=albums(),list=filtered();
+  const instChips=['',...INST,'未分類'].map(i=>`<button class="chip${F.inst===i?' on':''}" data-inst="${esc(i)}">${i?esc(i):'全部樂器'}</button>`).join('');
+  document.getElementById('app').innerHTML=`
+  <div class="card">
+    <input class="f big" id="q" placeholder="搜尋歌名、別名、創作單位、專輯" value="${esc(F.q)}" autocomplete="off">
+    <div class="sel2">
+      <select class="f" id="unit"><option value="">全部創作單位</option>${us.map(([u,n])=>`<option value="${esc(u)}"${F.unit===u?' selected':''}>${esc(u)}（${n}）</option>`).join('')}</select>
+      <select class="f" id="album"><option value="">全部專輯</option>${as.map(([u,n])=>`<option value="${esc(u)}"${F.album===u?' selected':''}>${esc(u)}（${n}）</option>`).join('')}</select>
+    </div>
+    <div class="chips">${instChips}</div>
+    <label class="row muted" style="margin-top:10px"><input type="checkbox" id="has"${F.has?' checked':''}> 只看有樂譜的歌</label>
+  </div>
+  <div class="muted" style="margin:0 2px 8px">共 ${list.length} 首</div>
+  <div id="list">${list.slice(0,SHOWN).map(songCard).join('')||emptyHtml()}</div>
+  ${list.length>SHOWN?`<button class="btn more" id="more">顯示更多（還有 ${list.length-SHOWN} 首）</button>`:''}
+  <div class="note" style="margin-top:14px">📤 <b>上傳檔案</b>會在網站改成免登入之後開放。現在可以先把譜放到敬拜團雲端資料夾（設「知道連結的人可檢視」），再到歌曲裡按「加樂譜」貼上連結。</div>`;
+  const qi=document.getElementById('q');
+  qi.oninput=()=>{F.q=qi.value;SHOWN=40;const l=filtered();document.getElementById('list').innerHTML=l.slice(0,SHOWN).map(songCard).join('')||emptyHtml();const c=document.querySelector('.wrap > .muted');if(c)c.textContent='共 '+l.length+' 首';const m=document.getElementById('more');if(m)m.style.display=l.length>SHOWN?'':'none';bindList();};
+  document.getElementById('unit').onchange=e=>{F.unit=e.target.value;F.album='';SHOWN=40;render();};
+  document.getElementById('album').onchange=e=>{F.album=e.target.value;SHOWN=40;render();};
+  document.getElementById('has').onchange=e=>{F.has=e.target.checked;SHOWN=40;render();};
+  document.querySelectorAll('[data-inst]').forEach(b=>b.onclick=()=>{F.inst=b.dataset.inst;SHOWN=40;render();});
+  const m=document.getElementById('more');if(m)m.onclick=()=>{SHOWN+=60;render();};
+  bindList();
+}
+function emptyHtml(){return `<div class="card muted">找不到符合的歌。${F.q?`<button class="btn s" id="newSong" style="margin-left:6px">新增「${esc(F.q)}」這首歌</button>`:''}</div>`;}
+function songCard(s){
+  const cs=F.inst?s.charts.filter(c=>instOf(c)===F.inst):s.charts;
+  return `<div class="card song" data-id="${esc(s.id)}">
+    <div class="row"><div class="nm grow">${esc(s.name)}</div>${s.count?`<span class="muted">唱過 ${s.count} 次</span>`:''}</div>
+    <div class="meta">${s.unit?`<span class="badge u">${esc(s.unit)}</span>`:'<span class="badge w">未填創作單位</span>'}${s.album?`<span class="badge">${esc(s.album)}</span>`:''}</div>
+    <div class="cl">${cs.map(c=>`<a class="ch" data-cid="${esc(c.id)}" href="${esc(c.url)}" target="_blank" rel="noopener">📄 ${esc(instOf(c))}${c.name&&c.name!=='樂譜'?'・'+esc(c.name):''}${pgTag(c)}</a>`).join('')||'<span class="muted">還沒有樂譜</span>'}</div>
+  </div>`;
+}
+function bindList(){
+  document.querySelectorAll('.song').forEach(el=>el.onclick=e=>{if(e.target.closest('a'))return;OPEN=el.dataset.id;render();scrollTo(0,0);});
+  const n=document.getElementById('newSong');
+  if(n)n.onclick=async()=>{n.disabled=true;const s=await run('createSong',F.q);toast('已新增');SONGS.push({id:s.歌曲ID,name:s.歌名,alias:s.別名||'',unit:'',album:'',count:0,last:'',keys:[],charts:[]});save();OPEN=s.歌曲ID;render();};
+}
+
+/* ---------- 單首歌 ---------- */
+function renderSong(){
+  const s=SONGS.find(x=>x.id===OPEN);if(!s){OPEN=null;return render();}
+  document.getElementById('title').textContent='🎼 '+s.name;
+  const ul=units().map(u=>`<option value="${esc(u[0])}">`).join('');
+  const al=[...new Set(SONGS.filter(x=>x.album&&(!s.unit||x.unit===s.unit)).map(x=>x.album))].map(a=>`<option value="${esc(a)}">`).join('');
+  document.getElementById('app').innerHTML=`
+  <button class="btn s" id="back">← 回到列表</button>
+  <div class="card" style="margin-top:10px">
+    <div style="font-size:20px;font-weight:700">${esc(s.name)}</div>
+    ${s.alias?`<div class="muted">別名：${esc(s.alias)}</div>`:''}
+    ${s.count?`<div class="muted">唱過 ${s.count} 次，最近一次 ${esc(s.last)}${s.keys.length?'，常用調 '+s.keys.map(esc).join('、'):''}</div>`:''}
+    <div class="lab">創作單位</div><input class="f" id="unitI" list="ul" value="${esc(s.unit)}" placeholder="例如：讚美之泉"><datalist id="ul">${ul}</datalist>
+    <div class="lab">專輯</div><input class="f" id="albumI" list="al" value="${esc(s.album)}" placeholder="例如：敬拜讚美(21) 我要看見"><datalist id="al">${al}</datalist>
+  </div>
+  <div class="card">
+    <div class="row"><b class="grow">樂譜（${s.charts.length}）</b></div>
+    <div style="margin-top:6px">${s.charts.map(c=>`<div class="crow">
+      <a class="ch grow" style="min-width:0;overflow:hidden" data-cid="${esc(c.id)}" href="${esc(c.url)}" target="_blank" rel="noopener">📄 ${esc(c.name||'樂譜')}${pgTag(c)}</a>
+      <select class="f" data-ci="${esc(c.id)}"><option value="">未分類</option>${INST.map(i=>`<option${instOf(c)===i?' selected':''}>${esc(i)}</option>`).join('')}</select>
+      <button class="btn s del" data-del="${esc(c.id)}">刪除</button></div>`).join('')||'<div class="muted">還沒有樂譜</div>'}</div>
+  </div>
+  <div class="card">
+    <b>加樂譜（貼連結）</b>
+    <div class="lab">樂器</div><select class="f" id="nInst">${INST.map(i=>`<option>${esc(i)}</option>`).join('')}</select>
+    <div class="lab">連結（雲端硬碟、網路譜頁都可以）</div><input class="f" id="nUrl" placeholder="貼上連結" autocomplete="off">
+    <div class="lab">名稱（可不填，例如：E 調、副歌改編）</div><input class="f" id="nName" autocomplete="off">
+    <button class="btn p" id="add" style="margin-top:10px;width:100%">加入</button>
+  </div>`;
+  document.getElementById('back').onclick=()=>{OPEN=null;render();};
+  const field=(id,key,col)=>{const el=document.getElementById(id);el.onchange=async()=>{const v=el.value.trim();if(v===s[key])return;const old=s[key];s[key]=v;save();try{await run('updateField','歌曲',s.id,col,v);toast('已存檔');}catch(e){s[key]=old;el.value=old;save();}};};
+  field('unitI','unit','創作單位');field('albumI','album','專輯');
+  document.querySelectorAll('[data-ci]').forEach(el=>el.onchange=async()=>{const c=s.charts.find(x=>x.id===el.dataset.ci);const old=c.inst;c.inst=el.value;save();try{await run('updateField','樂譜',c.id,'樂器',el.value);toast('已存檔');}catch(e){c.inst=old;renderSong();}});
+  document.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{
+    if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='確定刪除？';setTimeout(()=>{if(b.isConnected){b.dataset.sure='';b.textContent='刪除';}},3000);return;}
+    b.disabled=true;await run('deleteRow','樂譜',b.dataset.del);s.charts=s.charts.filter(x=>x.id!==b.dataset.del);save();toast('已刪除（可從修改紀錄還原）');renderSong();});
+  document.getElementById('add').onclick=async()=>{
+    const url=document.getElementById('nUrl').value.trim();
+    if(!/^https?:/i.test(url)){toast('請貼上完整的連結',true);return;}
+    const b=document.getElementById('add');b.disabled=true;
+    const inst=document.getElementById('nInst').value,name=document.getElementById('nName').value.trim()||'樂譜';
+    try{const o=await run('addRow','樂譜',{歌曲ID:s.id,名稱:name,連結:url,樂器:inst});s.charts.push({id:o.樂譜ID,name:o.名稱,url:o.連結,inst:o.樂器,by:o.加入者,at:o.加入時間});save();toast('已加入');renderSong();}
+    catch(e){b.disabled=false;}
+  };
+}
+
+/* ---------- 載入：先顯示瀏覽器裡的副本，背景拿最新的 ---------- */
+try{const v=localStorage.getItem('yh|charts');if(v){SONGS=JSON.parse(v);render();}}catch(e){}
+google.script.run.withSuccessHandler(d=>{SONGS=d;save();const a=document.activeElement,id=a&&a.id;if(a&&(a.tagName==='INPUT'||a.tagName==='SELECT')&&id!=='q')return;render();if(id==='q'){const q=document.getElementById('q');if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length);}}})
+  .withFailureHandler(e=>{if(!SONGS)document.getElementById('app').innerHTML='<div class="loading">載入失敗，請重新整理</div>';}).listCharts();
+</script>
+</body>
+</html>
