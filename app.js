@@ -1,7 +1,7 @@
 /*
  * YHCH 敬拜網站：所有頁面共用（放在 GitHub Pages）
  * 資料都在 Apps Script 後端（API_URL），網頁用 fetch 去拿，不經過 Google 登入。
- * 個人連結：網址 ?k=代碼。代碼記在這支手機（localStorage 'yh|k'），網址列會自動拿掉代碼。
+ * 登入：個人連結 ?k=代碼 第一次打開時換成這台裝置的通行證（localStorage 'yh|t'），網址列會自動拿掉代碼。
  * 舊的頁面程式用的是 google.script.run / google.script.url / google.script.history，
  * 這裡做一個同樣用法的 google 物件，所以頁面本身幾乎不用改。
  */
@@ -85,44 +85,120 @@
     if (to.split('#')[0] !== here) location.replace(to);
   })();
 
-  /* ---------- 個人代碼 ---------- */
-  var P = params(), K = String(P.k || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
-  try {
-    if (K) localStorage.setItem('yh|k', K);
-    else K = localStorage.getItem('yh|k') || '';
-  } catch (e) {}
-  if (P.k != null) {
-    delete P.k;
+  /* ---------- 登入：個人連結 → 這台裝置的通行證 ----------
+   * 個人連結 ?k=代碼 只在第一次打開時用：拿去跟後端換一張這台裝置專用的通行證（localStorage 'yh|t'），
+   * 之後每次只送通行證，代碼不再留在手機裡。每人最多 3 台裝置，可以在主頁「我的裝置」移掉舊的。
+   * 加到 iPhone 主畫面：主頁按鈕先拿一張 30 分鐘的一次性票 ?p=，主畫面的 App 第一次打開用它換自己的通行證。 */
+  var P = params(), LS = {
+    get: function (k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } },
+    set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
+    del: function (k) { try { localStorage.removeItem(k); } catch (e) {} }
+  };
+  var clean = function (s) { return String(s || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, ''); };
+  var STANDALONE = !!(window.navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches));
+  var T = LS.get('yh|t'), K = clean(P.k), PT = clean(P.p), OLDK = clean(LS.get('yh|k'));
+  /* 一次性票只給主畫面的 App 用；在 Safari 裡已經登入就留在網址上，讓「加到主畫面」帶過去 */
+  var keepP = PT && !STANDALONE && T;
+  if (P.k != null || (P.p != null && !keepP) || P.openExternalBrowser != null) {
+    delete P.k; delete P.openExternalBrowser; if (!keepP) delete P.p;
     try { history.replaceState(history.state, '', location.pathname + qs(P) + location.hash); } catch (e) {}
   }
-  window.YK = K;
-
-  function noKey() {
-    document.body.innerHTML = '<div style="font-family:sans-serif;max-width:520px;margin:0 auto;padding:48px 24px;line-height:1.7;color:#14202B">' +
-      '<div style="font-size:24px;font-weight:700;margin-bottom:12px">請用你的個人連結打開</div>' +
-      '<div style="font-size:17px;color:#5B6875">這個網站只開放給敬拜團同工。<br>請點孟軒用 LINE 私訊給你的那條連結，點一次之後，這支手機就會記住你。</div></div>';
+  function devLabel() {
+    var u = navigator.userAgent, d = /iPad/.test(u) || (/Macintosh/.test(u) && navigator.maxTouchPoints > 1) ? 'iPad' : /iPhone/.test(u) ? 'iPhone' : /Android/.test(u) ? 'Android' : /Mac/.test(u) ? 'Mac' : /Windows/.test(u) ? 'Windows 電腦' : '電腦';
+    var b = / Line\//.test(u) ? 'LINE' : /EdgA?\//.test(u) ? 'Edge' : /CriOS|Chrome\//.test(u) ? 'Chrome' : /FxiOS|Firefox\//.test(u) ? 'Firefox' : /Safari\//.test(u) ? 'Safari' : '瀏覽器';
+    return d + '・' + (STANDALONE ? '主畫面 App' : b);
   }
-  window.noKey = noKey;
-  if (!K) {
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', noKey); else noKey();
-  }
-
-  /* ---------- 跟後端要資料 ---------- */
-  function call(name, args) {
+  function post(body) {
     return fetch(API_URL, {
       method: 'POST', credentials: 'omit', redirect: 'follow',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ k: K, name: name, args: args })
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body)
     }).then(function (r) {
       if (!r.ok) throw new Error('連線失敗（' + r.status + '），請重新整理');
       return r.json();
     }).then(function (j) {
-      if (!j || !j.ok) throw new Error((j && j.error) || '發生錯誤，請重新整理');
+      if (!j || !j.ok) { var e = new Error((j && j.error) || '發生錯誤，請重新整理'); e.server = 1; throw e; }
       return j.data;
     }, function (e) {
-      throw new Error(e && /NEED_KEY/.test(e.message) ? e.message : '網路不穩，請重新整理再試一次');
+      throw new Error(e && e.server ? e.message : '網路不穩，請重新整理再試一次');
     });
   }
+  /* 要換通行證的話先換好，其他呼叫都等它 */
+  var pairCode = '', pairTicket = '';
+  if (!T) {
+    if (K) pairCode = K; else if (PT) pairTicket = PT; else if (OLDK) pairCode = OLDK;   /* 舊版記在手機的代碼自動換成通行證 */
+  }   /* 這台已經有通行證：再點一次個人連結不用再佔一台 */
+  var READY = (pairCode || pairTicket) ? post({ name: 'pair', args: [pairCode, devLabel(), pairTicket] }).then(function (d) {
+    T = d.t; LS.set('yh|t', T); LS.del('yh|k');
+    if (d.name) LS.set('yh|name', d.name);
+  }, function (e) {
+    if (/TOO_MANY/.test(e.message)) { gate('tooMany', e.message.replace(/^.*TOO_MANY：/, '')); throw e; }
+    if (/NEED_KEY/.test(e.message)) { LS.del('yh|k'); if (!T) { gate('apply', '這條連結不能用。請確認是孟軒給你的個人連結，或在下面申請。'); throw e; } return; }
+    if (!T) { gate('msg', e.message); throw e; }
+  }) : Promise.resolve();
+  window.YH_READY = READY;
+  if (!T && !pairCode && !pairTicket) gate('apply');
+
+  /* ---------- 沒有通行證時的畫面：申請表 ---------- */
+  var INSTS = ['鼓', '鋼琴', 'KB', '吉他', 'Bass', 'Vocal', '音控', '燈控', '其他'];
+  function gate(kind, note) {
+    var show = function () { document.body.innerHTML = gateHtml(kind, note); if (kind === 'apply') bindApply(); };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', show); else show();
+  }
+  function e_(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function gateHtml(kind, note) {
+    var box = '<div style="font-family:\'Noto Sans TC\',\'PingFang TC\',system-ui,sans-serif;max-width:520px;margin:0 auto;padding:40px 22px 60px;line-height:1.7;color:#14202B">';
+    var h = '<div style="font-size:24px;font-weight:700;margin-bottom:8px">YHCH 敬拜・樂手網站</div>';
+    if (kind === 'tooMany') return box + h + '<div style="font-size:17px;color:#5B6875">' + e_(note) + '</div></div>';
+    if (kind === 'msg') return box + h + '<div style="font-size:17px;color:#5B6875">' + e_(note) + '</div></div>';
+    var chip = 'display:inline-flex;align-items:center;gap:4px;padding:8px 14px;border:1px solid #CBD3DB;border-radius:20px;font-size:15px;cursor:pointer;background:#fff';
+    var inp = 'width:100%;font-size:16px;padding:10px 12px;border:1px solid #CBD3DB;border-radius:10px;margin-top:4px;box-sizing:border-box';
+    return box + h +
+      '<div style="font-size:15px;color:#5B6875">這個網站只開放給永和禮拜堂敬拜團同工。<br>已經有個人連結的話，直接點那條連結就好。</div>' +
+      (note ? '<div style="margin-top:12px;padding:10px 12px;border-radius:10px;background:#FEF3C7;color:#92400E;font-size:14px">' + e_(note) + '</div>' : '') +
+      '<form id="yhApply" style="margin-top:22px;background:#fff;border:1px solid #DCE2E8;border-radius:14px;padding:18px" novalidate>' +
+      '<div style="font-size:18px;font-weight:700;margin-bottom:10px">申請使用</div>' +
+      '<label style="display:block;font-size:14px;font-weight:700">名字<input name="name" maxlength="20" autocomplete="name" style="' + inp + '"></label>' +
+      '<label style="display:block;font-size:14px;font-weight:700;margin-top:12px">信箱（審核通過會把個人連結寄到這裡）<input name="email" type="email" maxlength="80" autocomplete="email" inputmode="email" style="' + inp + '"></label>' +
+      '<div style="font-size:14px;font-weight:700;margin-top:12px">負責什麼（可以多選）</div>' +
+      '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:6px">' + INSTS.map(function (x) {
+        return '<label style="' + chip + '"><input type="checkbox" name="inst" value="' + e_(x) + '">' + e_(x) + '</label>';
+      }).join('') + '</div>' +
+      '<input name="other" maxlength="20" placeholder="選「其他」的話寫在這裡" style="' + inp + ';display:none">' +
+      '<input name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px">' +
+      '<div id="yhErr" style="color:#B91C1C;font-size:14px;margin-top:10px"></div>' +
+      '<button style="margin-top:12px;width:100%;font-size:17px;font-weight:700;padding:12px;border:0;border-radius:12px;background:#1D4ED8;color:#fff">送出申請</button>' +
+      '</form></div>';
+  }
+  function bindApply() {
+    var f = document.getElementById('yhApply'); if (!f) return;
+    f.addEventListener('change', function () {
+      var o = f.querySelector('input[value="其他"]').checked; f.other.style.display = o ? 'block' : 'none';
+      [].forEach.call(f.querySelectorAll('input[name=inst]'), function (c) { c.parentNode.style.borderColor = c.checked ? '#1D4ED8' : '#CBD3DB'; c.parentNode.style.background = c.checked ? '#EEF3FF' : '#fff'; });
+    });
+    f.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var err = document.getElementById('yhErr'), btn = f.querySelector('button');
+      var inst = [].filter.call(f.querySelectorAll('input[name=inst]'), function (c) { return c.checked && c.value !== '其他'; }).map(function (c) { return c.value; });
+      var o = { name: f.name.value.trim(), email: f.email.value.trim(), inst: inst, other: f.querySelector('input[value="其他"]').checked ? f.other.value.trim() : '', hp: f.website.value };
+      if (!o.name) { err.textContent = '請填名字'; return; }
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(o.email)) { err.textContent = '信箱格式不對'; return; }
+      if (!inst.length && !o.other) { err.textContent = '請選負責什麼（選「其他」的話請寫一下）'; return; }
+      err.textContent = ''; btn.disabled = true; btn.textContent = '送出中…';
+      post({ name: 'apply', args: [o] }).then(function () {
+        f.outerHTML = '<div style="margin-top:22px;background:#ECFDF5;border:1px solid #A7F3D0;border-radius:14px;padding:18px;font-size:16px">✅ 申請送出了！<br>孟軒審核通過後，會把你的個人連結寄到 <b>' + e_(o.email) + '</b>。收到信用手機點開就能用。</div>';
+      }, function (e) { err.textContent = e.message.replace(/^.*?：/, function (m) { return /NEED_KEY|TOO_MANY/.test(m) ? '' : m; }); btn.disabled = false; btn.textContent = '送出申請'; });
+    });
+  }
+  window.noKey = function () { gate('apply', '這台裝置的登入已經失效（可能被移掉了）。請再點一次你的個人連結。'); };
+
+  /* ---------- 跟後端要資料（先等通行證） ---------- */
+  function call(name, args) {
+    return READY.then(function () {
+      if (!T) throw new Error('NEED_KEY：還沒登入');   /* 沒通行證就不用問後端 */
+      return post({ t: T, name: name, args: args });
+    });
+  }
+  window.YH_CALL = call;
   function runner() {
     var ok = null, no = null, R = new Proxy({}, {
       get: function (t, n) {
@@ -132,7 +208,8 @@
         return function () {
           var a = Array.prototype.slice.call(arguments);
           call(n, a).then(function (d) { if (ok) ok(d); }, function (e) {
-            if (/NEED_KEY/.test(e.message)) { try { localStorage.removeItem('yh|k'); } catch (x) {} noKey(); return; }
+            if (/NEED_KEY/.test(e.message)) { if (T) { LS.del('yh|t'); T = ''; window.noKey(); } return; }
+            if (/TOO_MANY/.test(e.message)) return;
             if (no) no(e);
           });
         };
@@ -144,7 +221,7 @@
   /* ---------- 換頁（取代 google.script.history / url） ---------- */
   function loc() { return { parameter: params(), parameters: {}, hash: location.hash.replace(/^#/, '') }; }
   function setUrl(fn, state, p, hash) {
-    p = Object.assign({}, p || {}); delete p.page; delete p.k;
+    p = Object.assign({}, p || {}); delete p.page; delete p.k; delete p.p;
     try { history[fn](state, '', location.pathname + qs(p) + (hash ? '#' + hash : '')); } catch (e) {}
   }
   window.google = {
@@ -159,12 +236,10 @@
     }
   };
 
-  /* 站內連結：舊式網址換成頁面檔，並帶上代碼（手機萬一沒記住也能用；打開後網址列會自動拿掉） */
+  /* 站內連結：舊式網址換成頁面檔（代碼不再跟著連結跑） */
   document.addEventListener('click', function (e) {
     var a = e.target && e.target.closest && e.target.closest('a[href]');
     if (!a || a.href.indexOf(ROOT) !== 0) return;
-    var h = fixUrl(a.href);
-    if (K && !/[?&]k=/.test(h)) h = h.replace(/(#.*)?$/, function (m) { return (h.indexOf('?') >= 0 ? '&' : '?') + 'k=' + encodeURIComponent(K) + m; });
-    a.href = h;
+    a.href = fixUrl(a.href);
   }, true);
 })();

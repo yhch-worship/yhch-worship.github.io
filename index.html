@@ -3,10 +3,12 @@
 <head>
 <base target="_top">
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.youtube.com https://*.ytimg.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.googleusercontent.com https://*.google.com https://*.ytimg.com https://*.ggpht.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://generativelanguage.googleapis.com; frame-src https://www.youtube.com https://www.youtube-nocookie.com https://drive.google.com https://docs.google.com; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.youtube.com https://*.ytimg.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.googleusercontent.com https://*.google.com https://*.ytimg.com https://*.ggpht.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src https://www.youtube.com https://www.youtube-nocookie.com https://drive.google.com https://docs.google.com; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>YHCH 敬拜</title>
-<script src="app.js?v=20261207"></script>
+<meta name="apple-mobile-web-app-title" content="YHCH 敬拜">
+<link rel="apple-touch-icon" href="icon-180.png">
+<script src="app.js?v=20261207c"></script>
 <style>
 :root{--bg:#F3F5F7;--card:#FFFFFF;--ink:#14202B;--sub:#5B6875;--line:#DCE2E8;--blue:#1D4ED8;--gold:#F5B83D}
 *{box-sizing:border-box}
@@ -35,13 +37,22 @@ a{color:inherit;text-decoration:none}
 .badge.w{background:#FEF3C7;color:#92400E}
 .muted{color:var(--sub);font-size:13px}
 .go{color:var(--blue);font-size:13px;font-weight:700;white-space:nowrap}
+.btn{font:inherit;font-size:14px;font-weight:700;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
+.btn.p{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn:disabled{opacity:.5}
+.dv{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
+.dv:first-child{border-top:0}
+summary{list-style:none}summary::-webkit-details-marker{display:none}
 </style>
 </head>
 <body>
 <div class="hero"><div class="in"><div class="t">YHCH 敬拜</div><div class="s" id="hi">永和禮拜堂敬拜團・樂手用網站</div></div></div>
 <div class="wrap">
+  <div class="sec" id="homeSec" hidden></div>
   <div class="sec"><div class="h2">功能</div><div class="tools" id="tools"></div></div>
+  <div class="sec" id="admSec" hidden><div class="h2">待審核的申請</div><div id="adm"></div></div>
   <div class="sec" id="upSec"><div class="h2">接下來的聚會</div><div id="up"><div class="muted">載入中…</div></div></div>
+  <div class="sec" id="devSec" hidden><details class="card" id="devBox"><summary class="row" style="cursor:pointer"><b class="grow">我的裝置</b><span class="muted" id="devN"></span></summary><div id="dev" style="margin-top:8px"></div><div class="muted" style="margin-top:8px;line-height:1.6">你的個人連結最多可以在 3 台裝置打開。換手機的話，先在這裡移掉舊的，再用新手機點個人連結。看到不認得的裝置請馬上移掉，並告訴孟軒。</div></details></div>
 </div>
 <script>
 /* 網址和功能清單都由 Code.gs 的 doGet 傳進來（TOOLS） */
@@ -74,7 +85,63 @@ google.script.run.withSuccessHandler(x=>{showUp(x);try{localStorage.setItem('yh|
   .withFailureHandler(()=>{if(document.getElementById('up').textContent==='載入中…')document.getElementById('upSec').style.display='none';}).listServices();
 /* 名字記在手機，下次一打開就顯示 */
 try{const n=localStorage.getItem('yh|name');if(n)document.getElementById('hi').textContent=n+'，平安！';}catch(e){}
-google.script.run.withSuccessHandler(m=>{if(m&&m.name){document.getElementById('hi').textContent=m.name+'，平安！';try{localStorage.setItem('yh|name',m.name);}catch(e){}}}).getMe();
+const call=(fn,...a)=>new Promise((res,rej)=>google.script.run.withSuccessHandler(res).withFailureHandler(rej)[fn](...a));
+const $=id=>document.getElementById(id);
+call('getMe').then(m=>{
+  if(m&&m.name){$('hi').textContent=m.name+'，平安！';try{localStorage.setItem('yh|name',m.name);}catch(e){}}
+  if(m&&m.admin&&m.pending)loadApplicants();
+  loadDevices();homeBanner();
+}).catch(()=>{});
+
+/* 管理者：審核申請（通過就產生個人連結、寄到對方信箱） */
+function loadApplicants(){
+  call('applicants').then(list=>{
+    $('admSec').hidden=!list.length;
+    $('adm').innerHTML=list.map(a=>`<div class="card"><div class="row" style="flex-wrap:wrap"><div class="grow"><div class="d">${esc(a.name)}</div><div class="muted">${esc(a.inst)}・${esc(a.email)}<br>申請時間 ${esc(a.at)}</div></div><button class="btn" data-rv="0" data-em="${esc(a.email)}">不通過</button><button class="btn p" data-rv="1" data-em="${esc(a.email)}">通過，寄連結</button></div></div>`).join('');
+  }).catch(()=>{});
+}
+$('adm').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-rv]');if(!b)return;
+  const ok=b.dataset.rv==='1',card=b.closest('.card');
+  if(!ok&&!confirm('確定不通過這筆申請？'))return;
+  card.querySelectorAll('button').forEach(x=>x.disabled=true);b.textContent='處理中…';
+  call('review',b.dataset.em,ok).then(r=>{
+    card.innerHTML='<div class="muted">'+(!ok?'已標成不通過。':r.sent?'✅ 通過了，個人連結已經寄到 '+esc(b.dataset.em)+'。':'通過了，但信寄不出去。請到資料庫試算表的選單「產生個人連結」複製他的連結，私訊給他。')+'</div>';
+  },err=>{card.querySelectorAll('button').forEach(x=>x.disabled=false);b.textContent=ok?'通過，寄連結':'不通過';alert((err&&err.message)||err);});
+});
+
+/* 我的裝置 */
+function loadDevices(){
+  call('myDevices').then(list=>{
+    $('devSec').hidden=false;
+    $('devN').textContent=list.filter(d=>!d.stale).length+' / 3 台';
+    $('dev').innerHTML=list.map(d=>`<div class="dv"><div class="grow"><b>${esc(d.label)}</b>${d.me?' <span class="badge">這台</span>':''}${d.stale?' <span class="badge">很久沒用，不算在 3 台裡</span>':''}<div class="muted">開始使用 ${esc(d.created)}・最後使用 ${esc(d.last||d.created)}</div></div><button class="btn" data-rm="${esc(d.id)}" data-me="${d.me?1:''}">移掉</button></div>`).join('')||'<div class="muted">沒有裝置</div>';
+  }).catch(()=>{});
+}
+$('dev').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-rm]');if(!b)return;
+  if(!confirm(b.dataset.me?'移掉這台的話，這台會登出，之後要再點一次個人連結才能用。確定嗎？':'確定移掉這台裝置？那台會馬上不能用。'))return;
+  b.disabled=true;
+  call('removeDevice',b.dataset.rm).then(()=>{if(b.dataset.me){try{localStorage.removeItem('yh|t');}catch(e){}location.reload();}else loadDevices();},()=>{b.disabled=false;});
+});
+
+/* iPhone／iPad：加到主畫面（主畫面的 App 跟 Safari 分開記，要先拿一張一次性的票帶過去） */
+function homeBanner(){
+  const u=navigator.userAgent,ios=/iPhone|iPad/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1);
+  const safari=ios&&/Safari\//.test(u)&&!/CriOS|FxiOS|EdgiOS| Line\//.test(u);
+  if(!safari||navigator.standalone)return;
+  try{if(localStorage.getItem('yh|homeHide'))return;}catch(e){}
+  const box=$('homeSec');box.hidden=false;
+  box.innerHTML='<div class="card"><div class="row" style="flex-wrap:wrap;gap:8px"><div class="grow"><b>📲 加到主畫面</b><div class="muted">像 App 一樣從主畫面一點就打開。</div></div><button class="btn" id="hmNo">不用</button><button class="btn p" id="hmGo">開始</button></div></div>';
+  $('hmNo').onclick=()=>{try{localStorage.setItem('yh|homeHide','1');}catch(e){}box.hidden=true;};
+  $('hmGo').onclick=()=>{
+    $('hmGo').disabled=true;
+    call('homeTicket').then(p=>{
+      history.replaceState(history.state,'',location.pathname+'?p='+encodeURIComponent(p));
+      box.innerHTML='<div class="card" style="line-height:1.7"><b>📲 準備好了，請在 30 分鐘內：</b><br>1. 按 Safari 下方（iPad 在上方）的 <b>分享</b> 按鈕 <span style="font-size:18px">⬆︎</span><br>2. 往下找 <b>加入主畫面</b>，按 <b>加入</b><br>3. 回主畫面點新的「YHCH 敬拜」打開一次，就完成了<div class="muted" style="margin-top:6px">主畫面的 App 會算一台裝置。</div></div>';
+    },()=>{$('hmGo').disabled=false;});
+  };
+}
 </script>
 </body>
 </html>

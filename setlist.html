@@ -3,10 +3,10 @@
 <head>
 <base target="_top">
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.youtube.com https://*.ytimg.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.googleusercontent.com https://*.google.com https://*.ytimg.com https://*.ggpht.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://generativelanguage.googleapis.com; frame-src https://www.youtube.com https://www.youtube-nocookie.com https://drive.google.com https://docs.google.com; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.youtube.com https://*.ytimg.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.googleusercontent.com https://*.google.com https://*.ytimg.com https://*.ggpht.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src https://www.youtube.com https://www.youtube-nocookie.com https://drive.google.com https://docs.google.com; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>曲序｜YHCH 敬拜</title>
-<script src="app.js?v=20261207"></script>
+<script src="app.js?v=20261207c"></script>
 <style>
 :root{--bg:#F3F5F7;--card:#FFFFFF;--ink:#14202B;--sub:#5B6875;--line:#DCE2E8;--blue:#1D4ED8;--amber:#B45309;
 --dk:#0F1419;--dk2:#161D25;--dk3:#1A222C;--dkline:#36465A;--dkink:#E6EDF3;--dksub:#9AA7B4;--gold:#F5B83D}
@@ -516,13 +516,8 @@ document.addEventListener('keydown',e=>{const el=e.target;if(e.key!=='Enter'||e.
     const all=[...document.querySelectorAll('.tbl input.ci[data-field="'+el.dataset.field+'"]')],i=all.indexOf(el);(all[i+1]||$('#newSec')||el).focus();}
 });
 
-/* ========= AI 聽 MV 打草稿（瀏覽器直接問 Gemini，主網站不必多要權限） ========= */
-const AI_URL='https:'+'/'+'/generativelanguage.googleapis.com/v1beta/models/';
+/* ========= AI 聽 MV 打草稿（後端問 Gemini，金鑰不經過瀏覽器） ========= */
 const AI_INST=['樂團','鋼琴','KB','吉他','Bass','鼓','Vocal'];
-const AI_SCHEMA={type:'OBJECT',properties:{key:{type:'STRING'},bpm:{type:'NUMBER'},summary:{type:'STRING'},
-  sections:{type:'ARRAY',items:{type:'OBJECT',properties:{name:{type:'STRING'},time:{type:'STRING'},bars:{type:'STRING'},chords:{type:'STRING'},
-    notes:{type:'ARRAY',items:{type:'OBJECT',properties:{inst:{type:'STRING'},text:{type:'STRING'}},required:['inst','text']}}},required:['name','time','chords']}}},
-  required:['key','sections']};
 function aiPrompt(it){const q=it.q,old=it.sections.map(p=>p.段落名).join('、');
   return ['你是教會敬拜團的音樂總監（MD），要從這支 YouTube 影片聽出編曲重點，幫樂手做排練用的草稿。',
   '歌名：'+it.song.歌名+(q.調性?'；這次聚會用 '+q.調性+' 調':'')+(q.速度?'；速度 '+q.速度:''),
@@ -541,19 +536,10 @@ async function runAI(){
   const v=it.videos.find(x=>x.影片ID===cur),id=v&&vidId(v.連結);
   if(!id||!id.v){toast('要先有一支 YouTube 參考影片（單支影片，不能是播放清單）',true);return;}
   if(S.aiDraft[qid]&&!confirm('已經有一份 AI 草稿，要重新聽一次嗎？'))return;
-  let cfg=S.aiCfg;
-  if(!cfg){try{cfg=S.aiCfg=await run('aiConfig');}catch(e){return;}}
-  if(!cfg.key){S.aiCfg=null;toast('還沒設定 Gemini 金鑰：請到資料庫試算表的「設定」分頁填 GEMINI_KEY',true);return;}
   S.aiRun[qid]=1;render();
   try{
-    const body={contents:[{parts:[{file_data:{file_uri:'https:'+'/'+'/www.youtube.com/watch?v='+id.v}},{text:aiPrompt(it)}]}],
-      generationConfig:{responseMimeType:'application/json',responseSchema:AI_SCHEMA,temperature:0.2}};
-    const res=await fetch(AI_URL+encodeURIComponent(cfg.model)+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':cfg.key},body:JSON.stringify(body)});
-    const j=await res.json().catch(()=>({}));
-    if(!res.ok)throw new Error((j.error&&j.error.message)||('HTTP '+res.status));
-    const c=j.candidates&&j.candidates[0],txt=((c&&c.content&&c.content.parts)||[]).map(p=>p.text||'').join('');
-    if(!txt)throw new Error('AI 沒有回答'+(c&&c.finishReason?'（'+c.finishReason+'）':''));
-    const r=JSON.parse(txt),to=baseKey(q.調性),from=baseKey(r.key),shift=to&&from?(ni(to)-ni(from)+12)%12:0;
+    const r=await new Promise((res,rej)=>google.script.run.withSuccessHandler(res).withFailureHandler(rej).aiDraft(id.v,aiPrompt(it)));
+    const to=baseKey(q.調性),from=baseKey(r.key),shift=to&&from?(ni(to)-ni(from)+12)%12:0;
     const dr={vid:cur,vtitle:v.標題||'參考影片',key:r.key||'',to,shift,bpm:r.bpm?Math.round(r.bpm):'',summary:r.summary||'',at:today(),
       sections:(r.sections||[]).map(p=>({name:p.name||'',bars:String(p.bars||''),time:p.time||'',chords:transpose(p.chords||'',shift,to),
         notes:(p.notes||[]).filter(n=>n&&n.text).map(n=>({inst:AI_INST.includes(n.inst)?n.inst:'樂團',text:n.text}))}))};
