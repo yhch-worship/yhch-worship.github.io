@@ -6,7 +6,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.youtube.com https://*.ytimg.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.googleusercontent.com https://*.google.com https://*.ytimg.com https://*.ggpht.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src https://www.youtube.com https://www.youtube-nocookie.com https://drive.google.com https://docs.google.com; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>曲序｜YHCH 敬拜</title>
-<script src="app.js?v=20261207c"></script>
+<script src="app.js?v=20261207d"></script>
 <style>
 :root{--bg:#F3F5F7;--card:#FFFFFF;--ink:#14202B;--sub:#5B6875;--line:#DCE2E8;--blue:#1D4ED8;--amber:#B45309;
 --dk:#0F1419;--dk2:#161D25;--dk3:#1A222C;--dkline:#36465A;--dkink:#E6EDF3;--dksub:#9AA7B4;--gold:#F5B83D}
@@ -186,6 +186,7 @@ select.ci.tg{width:auto;max-width:64px;padding:1px 4px;-webkit-appearance:none;a
 .aibox{margin-top:10px;border:1px dashed #8B7CF6;border-radius:10px;padding:10px;background:#1B1830}
 @media (max-width:560px){.tr{grid-template-columns:80px 32px 46px minmax(0,1fr)}.tr>.nc{grid-column:2/-1;border-left:0!important;padding-top:0}.tr.th>.nc{display:none}.tr>.nc:empty{display:none}}
 </style>
+<link rel="stylesheet" href="theme.css?v=20261207d">
 </head>
 <body>
 <div id="app"><div class="loading">載入中…</div></div>
@@ -263,10 +264,10 @@ function viewList(){
   if(!S.services)return topBar('曲序')+'<div class="loading">載入中…</div>';
   const t=today(),list=S.services.filter(s=>S.team==='全部'||s.team===S.team);
   const up=list.filter(s=>s.date>=t).sort((a,b)=>a.date<b.date?-1:1),past=list.filter(s=>s.date<t);
-  const card=s=>`<button class="card svc" data-act="openSvc" data-id="${esc(s.id)}"><div class="row"><span class="d">${esc(fmtDate(s.date))}</span><span class="badge">${esc(s.type)}${s.team&&s.team!=='OPEN'?'・'+esc(s.team)+' 團':''}</span>${s.status==='草稿'?'<span class="badge w">草稿</span>':''}<span class="grow"></span><span class="muted">${s.date.slice(0,4)}</span></div><div class="muted" style="margin-top:6px">${s.songs.map(esc).join('、')||'還沒有歌'}</div></button>`;
+  const card=(s,nx)=>`<button class="card svc${nx===true?' nx':''}" data-act="openSvc" data-id="${esc(s.id)}"><div class="row"><span class="d">${esc(fmtDate(s.date))}</span><span class="badge">${esc(s.type)}${s.team&&s.team!=='OPEN'?'・'+esc(s.team)+' 團':''}</span>${s.status==='草稿'?'<span class="badge w">草稿</span>':''}<span class="grow"></span><span class="muted">${s.date.slice(0,4)}</span></div><div class="muted" style="margin-top:6px">${s.songs.map(esc).join('、')||'還沒有歌'}</div></button>`;
   return topBar('曲序')+`<div class="wrap"><div class="sec"><div class="chips">${['全部','A','B','C','D','OPEN'].map(x=>`<button class="chip ${S.team===x?'on':''}" data-act="team" data-v="${x}">${x==='全部'||x==='OPEN'?x:x+' 團'}</button>`).join('')}</div></div>
   ${S.edit?`<div class="sec"><div class="card"><div class="h2">新增聚會</div><div class="row" style="flex-wrap:wrap"><input class="f" type="date" id="nsDate" style="flex:1 1 150px" value="${t}"><select class="f" id="nsType" style="flex:1 1 110px"><option>主日</option><option>OPEN之夜</option><option>特別聚會</option></select><select class="f" id="nsTeam" style="flex:1 1 90px">${['A','B','C','D','OPEN','混團'].map(x=>`<option>${x}</option>`).join('')}</select><button class="btn p" data-act="newSvc">建立</button></div></div></div>`:''}
-  <div class="sec"><div class="h2">接下來</div>${up.map(card).join('')||'<div class="muted">還沒有排定的聚會</div>'}</div>
+  <div class="sec"><div class="h2">接下來</div>${up.map((s,i)=>card(s,i===0)).join('')||'<div class="muted">還沒有排定的聚會</div>'}</div>
   <div class="sec"><div class="h2">過去</div>${past.slice(0,S.showPast).map(card).join('')}${past.length>S.showPast?`<button class="btn" style="width:100%" data-act="more">顯示更多</button>`:''}</div></div>`;
 }
 
@@ -275,7 +276,7 @@ function viewSvc(){
   const inp=(tab,id,f,v,ph,st)=>`<input class="f" data-tab="${tab}" data-id="${esc(id)}" data-field="${f}" value="${esc(v)}" placeholder="${esc(ph||'')}" style="${st||''}">`;
   let h=topBar(fmtDate(s.日期)+' '+s.類型,'toList')+'<div class="wrap'+(E?' wide':'')+'">';
   h+=`<div class="sec"><div class="card">${E?`<div class="row" style="flex-wrap:wrap">${inp('聚會',s.聚會ID,'日期',s.日期,'yyyy-mm-dd','flex:1 1 130px')}${inp('聚會',s.聚會ID,'類型',s.類型,'類型','flex:1 1 110px')}${inp('聚會',s.聚會ID,'團別',s.團別,'團別','flex:0 1 80px')}<select class="f" data-tab="聚會" data-id="${esc(s.聚會ID)}" data-field="狀態" style="flex:0 1 90px">${['草稿','定稿'].map(x=>`<option ${x===s.狀態?'selected':''}>${x}</option>`).join('')}</select></div><div style="margin-top:8px">${inp('聚會',s.聚會ID,'備註',s.備註,'備註')}</div>`
-   :`<div style="font-size:22px;font-weight:700">${esc(s.類型)}${s.團別&&s.團別!=='OPEN'?'・'+esc(s.團別)+' 團':''} ${s.狀態==='草稿'?'<span class="badge w">草稿</span>':''}</div><div class="muted">${esc(s.日期)}・${d.items.length} 首${s.備註?'・'+esc(s.備註):''}</div>${d.items.length?'<div class="svcact"><button data-act="share">📤 分享曲序</button></div>':''}`}</div></div>`;
+   :`<div style="font-size:22px;font-weight:700">${esc(s.類型)}${s.團別&&s.團別!=='OPEN'?'・'+esc(s.團別)+' 團':''} ${s.狀態==='草稿'?'<span class="badge w">草稿</span>':''}</div><div class="muted">${esc(s.日期)}・${d.items.length} 首${s.備註?'・'+esc(s.備註):''}</div>${d.items.length?'<div class="svcact"><button data-act="share">分享曲序</button></div>':''}`}</div></div>`;
   // 編制
   h+=`<div class="sec"><div class="h2">這場的編制與麥克風</div><div class="card">${d.lineup.length?'':'<div class="muted">還沒有填編制</div>'}${d.lineup.map(m=>E?`<div class="row" style="margin-bottom:8px"><input class="f" list="posList" data-tab="編制" data-id="${esc(m.編制ID)}" data-field="位置" value="${esc(m.位置)}" style="flex:0 0 96px"><input class="f grow" data-tab="編制" data-id="${esc(m.編制ID)}" data-field="同工" value="${esc(m.同工)}" placeholder="同工"><input class="f" data-tab="編制" data-id="${esc(m.編制ID)}" data-field="頻道" value="${esc(m.頻道)}" placeholder="頻道" style="flex:0 0 64px"><button class="x" data-act="del" data-tab="編制" data-id="${esc(m.編制ID)}" aria-label="移除">×</button></div>`
    :`<div class="row" style="min-height:32px"><span style="width:72px;font-weight:700;font-size:14px;color:#1E3A8A">${esc(m.位置)}</span><span class="grow">${esc(m.同工)}</span>${m.頻道?`<span class="badge">CH ${esc(m.頻道)}</span>`:''}</div>`).join('')}
@@ -348,7 +349,7 @@ function songParts(){
   const slot=`<div class="sec"><div class="card"><b style="font-size:14px">YouTube 參考</b><div id="ytSlot" style="margin-top:10px">${cur?'<div class="vid"><div id="yt"></div></div>':'<div class="muted">還沒有參考影片</div>'}</div><div id="vidCtl">${ctl}</div></div></div>`;
   // 樂譜
   h+=`<div class="sec"><div class="card"><b style="font-size:14px">樂譜</b><div style="margin-top:8px;display:flex;flex-direction:column;gap:6px">${it.charts.map((c,k)=>`<div class="row"><a class="res" href="${esc(safeUrl(c.連結))}" target="_blank" rel="noopener" data-act="chartSel" data-i="${k}"><span class="grow">${esc(c.名稱||'樂譜')}<div class="muted" style="font-size:11px">${esc(c.加入者)}${c.加入時間?'・'+esc(c.加入時間):''}</div></span></a>${E?`<button class="x" data-act="del" data-tab="樂譜" data-id="${esc(c.樂譜ID)}" data-confirm="從這首歌移除這份樂譜？其他場次也會看不到">×</button>`:''}</div>`).join('')||'<div class="muted">還沒有樂譜</div>'}</div>
-   <a class="btn d" style="display:flex;align-items:center;justify-content:center;margin-top:8px;text-decoration:none" href="${esc(ROOT+'charts.html?song='+encodeURIComponent(it.song.歌曲ID))}">🎼 到找譜區看全部、加樂譜 →</a></div></div>`;
+   <a class="btn d" style="display:flex;align-items:center;justify-content:center;margin-top:8px;text-decoration:none" href="${esc(ROOT+'charts.html?song='+encodeURIComponent(it.song.歌曲ID))}">到找譜區看全部、加樂譜 →</a></div></div>`;
   // 音控（12/7 拿掉 Delay 時間；只留音控備註，沒有備註又不在編輯時不顯示）
   if(E||q.音控備註)h+=`<div class="sec"><div class="card" style="${S.inst==='音控'?'border:1px solid #DCD6F0':''}"><div class="row"><span class="tag" style="background:#33303F;color:#DCD6F0">音控</span><b style="font-size:14px">這首要注意的</b></div>
    ${E?`<div style="margin-top:8px">${inp('曲序',q.曲序ID,'音控備註',q.音控備註,'音控備註（選填）')}</div>`:`<div class="ntext" style="margin-top:8px">${esc(q.音控備註)}</div>`}</div></div>`;
@@ -359,7 +360,7 @@ function songParts(){
   if(!(qid in S.aiDraft))S.aiDraft[qid]=LS.get('ai|'+qid);
   const ci=(id,f,v,ph,cls)=>`<input class="ci ${cls||''}" data-tab="段落" data-id="${esc(id)}" data-field="${f}" value="${esc(v)}" placeholder="${esc(ph||'')}">`;
   const tgs=i=>{const c=TAG_COLOR[i]||['#2A3542','#E6EDF3'];return `background:${c[0]};color:${c[1]}`;};
-  h+=`<div class="sec"><div class="row" style="margin-bottom:6px"><span class="muted grow">段落${E?'・Enter 跳到下一列':''}</span>${it.charts.length?`<button class="btn" data-act="chartToggle" style="margin-right:6px">${S.chartOpen?'收起樂譜':'📄 展開樂譜'}</button>`:''}${E?`<button class="btn" data-act="aiRun" ${cur&&!S.aiRun[qid]?'':'disabled'}>${S.aiRun[qid]?'AI 聽歌中…':'🤖 AI 聽 MV 打草稿'}</button>`:''}</div>`;
+  h+=`<div class="sec"><div class="row" style="margin-bottom:6px"><span class="muted grow">段落${E?'・Enter 跳到下一列':''}</span>${it.charts.length?`<button class="btn" data-act="chartToggle" style="margin-right:6px">${S.chartOpen?'收起樂譜':'展開樂譜'}</button>`:''}${E?`<button class="btn" data-act="aiRun" ${cur&&!S.aiRun[qid]?'':'disabled'}>${S.aiRun[qid]?'AI 聽歌中…':'AI 聽 MV 打草稿'}</button>`:''}</div>`;
   h+=`<div class="tbl ${E?'ed':''}"><div class="tr th"><div>段落</div><div>小節</div><div>時間</div><div>和弦</div><div class="nc">提醒</div></div>`;
   it.sections.forEach((p,pi)=>{
     const ts=secOf(p.時間點),canJump=ts!=null&&!off&&cur;
@@ -556,7 +557,7 @@ function draftHtml(dr,hasSecs){
   const tgs=i=>{const c=TAG_COLOR[i]||['#2A3542','#E6EDF3'];return `background:${c[0]};color:${c[1]}`;};
   const info=`聽的是「${esc(dr.vtitle)}」・影片原調 ${esc(dr.key||'?')}${dr.shift?'，和弦已轉成這場的 '+esc(dr.to)+' 調':''}${dr.bpm?'・約 '+esc(dr.bpm)+' BPM':''}`;
   const rows=dr.sections.map((p,i)=>`<div class="tr"><div class="nmc"><b>${esc(p.name)}</b><div class="rb"><button data-act="aiUse" data-mode="append" data-i="${i}">＋ 加這段</button></div></div><div class="c">${esc(p.bars)}</div><div class="c">${esc(p.time)}</div><div class="mono">${esc(p.chords)}</div><div class="nc">${p.notes.map(n=>`<div class="nl"><span class="tg" style="${tgs(n.inst)}">${esc(n.inst)}</span><span class="nt">${esc(n.text)}</span></div>`).join('')}</div></div>`).join('');
-  return `<div class="aibox"><div class="row" style="flex-wrap:wrap;gap:6px"><b class="grow" style="color:#C4B5FD">🤖 AI 草稿・待確認</b>${hasSecs?'<button class="btn" data-act="aiUse" data-mode="replace">全部取代目前段落</button><button class="btn" data-act="aiUse" data-mode="append">全部加在後面</button>':'<button class="btn" data-act="aiUse" data-mode="replace">全部採用</button>'}<button class="btn" data-act="aiDrop">丟掉</button></div>
+  return `<div class="aibox"><div class="row" style="flex-wrap:wrap;gap:6px"><b class="grow" style="color:#C4B5FD">AI 草稿・待確認</b>${hasSecs?'<button class="btn" data-act="aiUse" data-mode="replace">全部取代目前段落</button><button class="btn" data-act="aiUse" data-mode="append">全部加在後面</button>':'<button class="btn" data-act="aiUse" data-mode="replace">全部採用</button>'}<button class="btn" data-act="aiDrop">丟掉</button></div>
   <div class="muted" style="margin-top:6px;font-size:12px;line-height:1.5">${info}${dr.summary?'<br>'+esc(dr.summary):''}<br>AI 聽和弦常會錯，寫進去的提醒會標「〔AI 待確認〕」，確認過再改掉。</div>
   <div class="tbl" style="margin-top:8px"><div class="tr th"><div>段落</div><div>小節</div><div>時間</div><div>和弦</div><div class="nc">提醒</div></div>${rows}</div></div>`;
 }

@@ -6,15 +6,18 @@
  * 這裡做一個同樣用法的 google 物件，所以頁面本身幾乎不用改。
  */
 (function () {
+  /* 字級（小／中／大）記在這台裝置 */
+  try { var fs0 = localStorage.getItem('yh|fs'); if (fs0) document.documentElement.dataset.fs = fs0; } catch (e) {}
+  window.YH_FS = function (v) { if (v === 'm') delete document.documentElement.dataset.fs; else document.documentElement.dataset.fs = v; try { localStorage.setItem('yh|fs', v); } catch (e) {} };
   var API_URL = 'https://script.google.com/macros/s/AKfycbxFbMq8JznriX5sOuvSM_7K2C-XCqzKOiewhUj-Xm1BdGC39cN258q2FjBTS1GEqa4i/exec';
   var FILES = { home: 'index.html', setlist: 'setlist.html', pick: 'pick.html', charts: 'charts.html' };
   var ROOT = location.origin + location.pathname.replace(/[^\/]*$/, '');
 
   /* 主頁上的功能卡片 */
   window.YH_TOOLS = [
-    { page: 'setlist', icon: '📋', name: '曲序', desc: '每場聚會的曲序、調性、段落和各樂器提醒，還有排練模式' },
-    { page: 'pick', icon: '🎵', name: '選歌小幫手', desc: '查歌唱過幾次、常用調，把 LINE 歌單整理成曲序' },
-    { page: 'charts', icon: '🎼', name: '找譜區', desc: '依歌名、創作單位、專輯找譜；和弦譜、鋼琴、吉他、Bass、鼓譜分開放' }
+    { page: 'setlist', icon: '📋', name: '曲序', desc: '每場的歌、調性，還有排練模式' },
+    { page: 'pick', icon: '🎵', name: '選歌小幫手', desc: '查唱過幾次、常用調' },
+    { page: 'charts', icon: '🎼', name: '找譜區', desc: '依歌名或樂器找譜' }
   ];
   window.ROOT = ROOT;
 
@@ -30,22 +33,22 @@
   });
 
   /* ---------- 共用上方列：⌂ 主頁＋三個功能（每頁同位置，目前這頁亮起） ---------- */
-  var NAV = [['setlist', '📋', '曲序'], ['pick', '🎵', '選歌'], ['charts', '🎼', '找譜']];
-  window.YH_HOME = function () { return '<a class="yhhome" href="' + ROOT + '" aria-label="主頁" title="主頁">⌂</a>'; };
+  var NAV = [['setlist', '曲序'], ['pick', '選歌'], ['charts', '找譜']];
+  var HOME_SVG = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/></svg>';
+  window.YH_HOME = function () { return '<a class="yhhome" href="' + ROOT + '" aria-label="主頁" title="主頁">' + HOME_SVG + '</a>'; };
   window.YH_NAV = function (cur) {
     return '<nav class="yhnav" aria-label="功能">' + NAV.map(function (n) {
-      return '<a href="' + ROOT + FILES[n[0]] + '"' + (n[0] === cur ? ' class="on" aria-current="page"' : '') + ' title="' + n[2] + '"><span>' + n[1] + '</span><b>' + n[2] + '</b></a>';
+      return '<a href="' + ROOT + FILES[n[0]] + '"' + (n[0] === cur ? ' class="on" aria-current="page"' : '') + '>' + n[1] + '</a>';
     }).join('') + '</nav>';
   };
   var css = document.createElement('style');
   css.textContent =
     '@view-transition{navigation:auto}' +
-    '.yhnav{display:flex;gap:4px;flex-shrink:0}' +
-    'nav.yhnav a,body a.yhhome{display:inline-flex;align-items:center;justify-content:center;gap:4px;height:40px;min-width:40px;padding:0 10px;border-radius:20px;border:1px solid #3B4A58;color:#fff;text-decoration:none;font-size:14px;font-weight:700;white-space:nowrap;line-height:1}' +
-    'body a.yhhome{font-size:20px;padding:0;flex-shrink:0}' +
-    'nav.yhnav a span{font-size:17px}' +
-    'nav.yhnav a.on{border-color:#F5B83D;color:#F5B83D;background:rgba(245,184,61,.12)}' +
-    '@media(max-width:600px){nav.yhnav a{padding:0;width:44px;flex-direction:column;gap:1px;border-radius:12px}nav.yhnav a span{font-size:16px}nav.yhnav a b{font-size:10px;font-weight:700}}';
+    '.yhnav{display:flex;gap:2px;flex-shrink:0;padding:3px;border-radius:10px;border:1px solid rgba(255,255,255,.14)}' +
+    'nav.yhnav a{display:inline-flex;align-items:center;border:0;line-height:1;height:32px;padding:0 12px;border-radius:7px;color:#B8C4D0;text-decoration:none;font-size:14px;font-weight:500;white-space:nowrap;letter-spacing:.04em}' +
+    'nav.yhnav a.on{background:#fff;color:#14202B;font-weight:600}' +
+    'body a.yhhome{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:10px;border:1px solid rgba(255,255,255,.14);color:#E2E8F0;flex-shrink:0}' +
+    '@media(max-width:600px){nav.yhnav a{padding:0 9px;font-size:13px;height:30px}body a.yhhome{width:36px;height:36px}}';
   document.head.appendChild(css);
 
   /* ---------- 資安：連結只放 http(s)，擋 javascript: 之類的連結 ---------- */
@@ -185,7 +188,7 @@
       if (!inst.length && !o.other) { err.textContent = '請選負責什麼（選「其他」的話請寫一下）'; return; }
       err.textContent = ''; btn.disabled = true; btn.textContent = '送出中…';
       post({ name: 'apply', args: [o] }).then(function () {
-        f.outerHTML = '<div style="margin-top:22px;background:#ECFDF5;border:1px solid #A7F3D0;border-radius:14px;padding:18px;font-size:16px">✅ 申請送出了！<br>孟軒審核通過後，會把你的個人連結寄到 <b>' + e_(o.email) + '</b>。收到信用手機點開就能用。</div>';
+        f.outerHTML = '<div style="margin-top:22px;background:#ECFDF5;border:1px solid #A7F3D0;border-radius:14px;padding:18px;font-size:16px">申請送出了。<br>孟軒審核通過後，會把你的個人連結寄到 <b>' + e_(o.email) + '</b>。收到信用手機點開就能用。</div>';
       }, function (e) { err.textContent = e.message.replace(/^.*?：/, function (m) { return /NEED_KEY|TOO_MANY/.test(m) ? '' : m; }); btn.disabled = false; btn.textContent = '送出申請'; });
     });
   }

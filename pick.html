@@ -6,7 +6,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.youtube.com https://*.ytimg.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.googleusercontent.com https://*.google.com https://*.ytimg.com https://*.ggpht.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src https://www.youtube.com https://www.youtube-nocookie.com https://drive.google.com https://docs.google.com; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>選歌小幫手｜YHCH 敬拜</title>
-<script src="app.js?v=20261207c"></script>
+<script src="app.js?v=20261207d"></script>
 <style>
 :root{--bg:#F3F5F7;--card:#FFFFFF;--ink:#14202B;--sub:#5B6875;--line:#DCE2E8;--blue:#1D4ED8;--gold:#F5B83D;--hl:#FEF3C7;--red:#B91C1C}
 *{box-sizing:border-box}
@@ -76,6 +76,7 @@ a.res{display:flex;align-items:center;gap:10px;text-decoration:none;background:#
 .st.hl{background:var(--hl);border-radius:6px}
 .seq{font-size:13px;color:var(--sub);line-height:1.6;margin-top:2px}
 </style>
+<link rel="stylesheet" href="theme.css?v=20261207d">
 </head>
 <body>
 <div id="app"><div class="loading">載入中…</div></div>
@@ -209,7 +210,7 @@ function loadData(){return run('pickData').then(d=>{LS.set('data',d);index(d);re
 /* ================= 畫面 ================= */
 function render(){
   const app=$('#app');
-  let h=`<div class="bar"><div class="in">${YH_HOME()}<div class="t">🎵 選歌小幫手</div>${YH_NAV('pick')}</div>
+  let h=`<div class="bar"><div class="in">${YH_HOME()}<div class="t">選歌小幫手</div>${YH_NAV('pick')}</div>
   <div class="tabs"><button class="${P.tab==='search'?'on':''}" data-act="tab" data-v="search">查歌</button><button class="${P.tab==='draft'?'on':''}" data-act="tab" data-v="draft">曲序草稿${P.d.items.length?'（'+P.d.items.length+'）':''}</button></div></div><div class="wrap">`;
   if(!P.data)h+='<div class="loading">載入中…</div>';
   else if(P.tab==='search')h+=`<div class="sec"><div class="row"><input id="q" class="f big" placeholder="輸入歌名（例如：主我神、不停讚美）" value="${esc(P.q)}" autocomplete="off">${P.q?'<button class="x" data-act="clearQ" aria-label="清除">×</button>':''}</div></div><div id="res">${viewRes()}</div>`;
@@ -251,14 +252,14 @@ function viewSong(s){
   const hist=s.h.slice(0,P.hist).map(x=>{const sv=x.sv;
     return `<div class="card"><div class="row wr"><b>${esc(sv.date)}</b><span class="badge">${esc(sv.type)}${sv.team?'・'+esc(teamTxt(sv.team)):''}</span><span class="badge k">${esc(x.key||'?')}${x.tempo?' / '+esc(x.tempo):''}</span><span class="grow"></span><button class="btn" style="height:30px;padding:0 10px;font-size:13px" data-act="struct" data-id="${esc(sv.id)}">${P.exp[sv.id]?'收起':'看曲序'}</button><a href="${esc(svcUrl(sv.id))}" style="font-size:13px">打開這場 ↗</a></div>
     ${P.exp[sv.id]?structHtml(sv.id,x.i):`<ol class="sl">${sv.items.map((y,i)=>{const z=SONG[y[0]];return `<li class="${i===x.i?'hl':''}">${z&&i!==x.i?`<a href="#" data-act="song" data-id="${esc(z.id)}" style="color:inherit;text-decoration:none">${esc(z.name)}</a>`:esc(z?z.name:'(找不到歌曲)')} <span class="muted">${esc(y[1]||'')}${y[2]?'・'+esc(y[2]):''}</span></li>`;}).join('')}</ol>`}</div>`;}).join('');
-  const left=`<div><div class="h2">📋 過去曲序（新→舊）</div>${hist||'<div class="card muted">還沒有在聚會裡唱過</div>'}${s.h.length>P.hist?'<button class="btn" style="width:100%" data-act="moreHist">看更早的</button>':''}</div>`;
+  const left=`<div><div class="h2">過去曲序（新→舊）</div>${hist||'<div class="card muted">還沒有在聚會裡唱過</div>'}${s.h.length>P.hist?'<button class="btn" style="width:100%" data-act="moreHist">看更早的</button>':''}</div>`;
   // YouTube
   const vs=s.v.filter(v=>v.u),cur=vs[P.vid]||vs[0],src=cur?vidId(cur.u):'';
   const right=`<div><div class="h2">▶️ YouTube</div><div class="card">${cur?(src?`<div class="vid"><iframe src="${esc(src)}" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>`:`<a class="res" href="${esc(safeUrl(cur.u))}" target="_blank" rel="noopener">開啟連結 ↗</a>`)
      +`<div style="display:flex;flex-direction:column;gap:6px;margin-top:8px">${vs.map((v,i)=>`<div class="row"><button class="vopt grow ${v===cur?'on':''}" data-act="vid" data-i="${i}">${esc(v.t||'參考影片')}</button><a href="${esc(safeUrl(v.u))}" target="_blank" rel="noopener" class="muted" style="font-size:12px;white-space:nowrap">YouTube ↗</a></div>`).join('')}</div>`
      :'<div class="muted">還沒有參考影片。可以在敬拜網站的排練模式加。</div>'}</div></div>`;
   h+=`<div class="sec"><div class="grid">${left}${right}</div></div>`;
-  h+=`<div class="sec"><div class="h2">🎼 樂譜</div><div class="card">${s.c.length?s.c.map(c=>`<a class="res" href="${esc(safeUrl(c.u))}" target="_blank" rel="noopener"><span class="grow">${esc(c.t||'樂譜')}</span>↗</a>`).join(''):'<div class="muted">還沒有樂譜</div>'}</div></div>`;
+  h+=`<div class="sec"><div class="h2">樂譜</div><div class="card">${s.c.length?s.c.map(c=>`<a class="res" href="${esc(safeUrl(c.u))}" target="_blank" rel="noopener"><span class="grow">${esc(c.t||'樂譜')}</span>↗</a>`).join(''):'<div class="muted">還沒有樂譜</div>'}</div></div>`;
   return h;
 }
 
@@ -277,7 +278,7 @@ function nearUse(s,date,skip){
 }
 function viewDraft(){
   const D=P.d,t=today();let h='';
-  if(P.result){const r=P.result;h+=`<div class="sec"><div class="card ok"><b>✅ 已寫進資料庫：${esc(fmtDate(r.date))} ${esc(r.type||'')}${r.team?'・'+esc(teamTxt(r.team)):''}</b>
+  if(P.result){const r=P.result;h+=`<div class="sec"><div class="card ok"><b>已寫進資料庫：${esc(fmtDate(r.date))} ${esc(r.type||'')}${r.team?'・'+esc(teamTxt(r.team)):''}</b>
     <div class="muted" style="margin-top:6px">${r.added.map(a=>esc(a.name)+'（'+esc(a.key||'?')+(a.copiedFrom?'，套用 '+esc(a.copiedFrom.slice(1,9))+' 的編排':'')+'）').join('、')}</div>
     <div class="row" style="margin-top:10px"><a class="btn p" style="line-height:40px;text-decoration:none" href="${esc(svcUrl(r.id))}">打開這場聚會 →</a><button class="btn" data-act="closeResult">關閉</button></div></div></div>`;}
   // 貼上
@@ -291,8 +292,8 @@ function viewDraft(){
    <div class="row wr"><input class="f" type="date" data-dd="date" value="${esc(D.date)}" style="flex:1 1 150px"><select class="f" data-dd="type" style="flex:1 1 110px">${['主日','OPEN之夜','特別聚會'].map(x=>`<option ${x===D.type?'selected':''}>${x}</option>`).join('')}</select>
    <select class="f" data-dd="team" style="flex:1 1 90px"><option value="">團別</option>${['A','B','C','D','OPEN','混團'].map(x=>`<option ${x===D.team?'selected':''}>${x}</option>`).join('')}</select></div>
    ${same.length?`<div style="margin-top:8px"><select class="f" data-dd="target"><option value="">新建一場聚會</option>${same.map(s=>`<option value="${esc(s.id)}" ${s.id===D.target?'selected':''}>加到已經有的：${esc(fmtDate(s.date))} ${esc(s.type)}${s.team?'・'+esc(teamTxt(s.team)):''}（${s.items.length} 首${s.items.length?'：'+s.items.map(x=>SONG[x[0]]?SONG[x[0]].name:'').join('、'):''}）</option>`).join('')}</select>
-     ${!D.target?`<div class="muted" style="margin-top:4px">⚠️ 這天已經有聚會了，要加到那一場可以在上面選。</div>`:''}</div>`:''}
-   ${D.date&&D.date<t?'<div class="muted" style="margin-top:6px">⚠️ 這個日期已經過了</div>':''}</div></div>`;
+     ${!D.target?`<div class="muted" style="margin-top:4px">這天已經有聚會了，要加到那一場可以在上面選。</div>`:''}</div>`:''}
+   ${D.date&&D.date<t?'<div class="muted" style="margin-top:6px">這個日期已經過了</div>':''}</div></div>`;
   // 曲序
   h+=`<div class="sec"><div class="h2">曲序</div>`;
   D.items.forEach((it,i)=>{
