@@ -139,7 +139,7 @@
   if (!T && !pairCode && !pairTicket) gate('apply');
 
   /* ---------- 沒有通行證時的畫面：申請表 ---------- */
-  var INSTS = ['鼓', '鋼琴', 'KB', '吉他', 'Bass', 'Vocal', '音控', '燈控', '其他'];
+  var INSTS = ['鼓', '鋼琴', 'KB', '吉他', 'Bass', 'Vocal', '音控', '燈控', '影音媒體', '其他'];
   function gate(kind, note) {
     var show = function () { document.body.innerHTML = gateHtml(kind, note); if (kind === 'apply') bindApply(); };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', show); else show();
