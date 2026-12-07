@@ -3,7 +3,7 @@
 <head>
 <base target="_top">
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.youtube.com https://*.ytimg.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.googleusercontent.com https://*.google.com https://*.ytimg.com https://*.ggpht.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://generativelanguage.googleapis.com; frame-src https://www.youtube.com https://www.youtube-nocookie.com https://drive.google.com https://docs.google.com; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.youtube.com https://*.ytimg.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.googleusercontent.com https://*.google.com https://*.ytimg.com https://*.ggpht.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://generativelanguage.googleapis.com; frame-src https://www.youtube.com https://www.youtube-nocookie.com https://drive.google.com https://docs.google.com; font-src 'self' data: blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>找譜區｜YHCH 敬拜</title>
 <script src="app.js?v=20261207"></script>
@@ -143,7 +143,7 @@ function render(){
   <div class="muted" style="margin:0 2px 8px">共 ${list.length} 首</div>
   <div id="list">${list.slice(0,SHOWN).map(songCard).join('')||emptyHtml()}</div>
   ${list.length>SHOWN?`<button class="btn more" id="more">顯示更多（還有 ${list.length-SHOWN} 首）</button>`:''}
-  <div class="note" style="margin-top:14px">📤 <b>上傳檔案</b>會在網站改成免登入之後開放。現在可以先把譜放到敬拜團雲端資料夾（設「知道連結的人可檢視」），再到歌曲裡按「加樂譜」貼上連結。</div>`;
+  <div class="note" style="margin-top:14px">📤 要加樂譜：點進那首歌，下面可以上傳 <b>PDF 或照片</b>（手機可以直接拍）。找不到歌就先在上面搜尋，再按「新增這首歌」。</div>`;
   const qi=document.getElementById('q');
   qi.oninput=()=>{F.q=qi.value;SHOWN=40;const l=filtered();document.getElementById('list').innerHTML=l.slice(0,SHOWN).map(songCard).join('')||emptyHtml();const c=document.querySelector('.wrap > .muted');if(c)c.textContent='共 '+l.length+' 首';const m=document.getElementById('more');if(m)m.style.display=l.length>SHOWN?'':'none';bindList();};
   document.getElementById('unit').onchange=e=>{F.unit=e.target.value;F.album='';SHOWN=40;render();};
@@ -191,11 +191,20 @@ function renderSong(){
       <button class="btn s del" data-del="${esc(c.id)}">刪除</button></div>`).join('')||'<div class="muted">還沒有樂譜</div>'}</div>
   </div>
   <div class="card">
-    <b>加樂譜（貼連結）</b>
-    <div class="lab">樂器</div><select class="f" id="nInst">${INST.map(i=>`<option>${esc(i)}</option>`).join('')}</select>
-    <div class="lab">連結（雲端硬碟、網路譜頁都可以）</div><input class="f" id="nUrl" placeholder="貼上連結" autocomplete="off">
-    <div class="lab">名稱（可不填，例如：E 調、副歌改編）</div><input class="f" id="nName" autocomplete="off">
-    <button class="btn p" id="add" style="margin-top:10px;width:100%">加入</button>
+    <b>📤 上傳樂譜</b>
+    <div class="row wr" style="gap:8px">
+      <div style="flex:1 1 140px"><div class="lab">樂器</div><select class="f" id="nInst">${INST.map(i=>`<option>${esc(i)}</option>`).join('')}</select></div>
+      <div style="flex:0 1 110px"><div class="lab">調性（可不填）</div><input class="f" id="nKey" placeholder="例如 G" autocomplete="off"></div>
+    </div>
+    <div class="lab">名稱（可不填，例如：副歌改編、簡化版）</div><input class="f" id="nName" autocomplete="off">
+    <div class="lab">檔案：PDF 一份，或照片（可以一次選多張，選的順序就是頁序）</div>
+    <input class="f" type="file" id="nFile" accept="application/pdf,.pdf,image/*" multiple style="height:auto;padding:8px">
+    <div class="muted" id="upMsg" style="margin-top:6px"></div>
+    <button class="btn p" id="up" style="margin-top:10px;width:100%">上傳</button>
+    <details style="margin-top:12px"><summary class="muted" style="cursor:pointer">其他方式：貼雲端硬碟連結</summary>
+      <div class="lab">連結（https 開頭）</div><input class="f" id="nUrl" placeholder="貼上連結" autocomplete="off">
+      <button class="btn" id="add" style="margin-top:8px;width:100%">用連結加入</button>
+    </details>
   </div>`;
   document.getElementById('back').onclick=backToList;
   const field=(id,key,col)=>{const el=document.getElementById(id);el.onchange=async()=>{const v=el.value.trim();if(v===s[key])return;const old=s[key];s[key]=v;save();try{await run('updateField','歌曲',s.id,col,v);toast('已存檔');}catch(e){s[key]=old;el.value=old;save();}};};
@@ -208,10 +217,60 @@ function renderSong(){
     const url=document.getElementById('nUrl').value.trim();
     if(!/^https:\/\/\S+$/i.test(url)){toast('請貼上完整的連結（https 開頭）',true);return;}
     const b=document.getElementById('add');b.disabled=true;
-    const inst=document.getElementById('nInst').value,name=document.getElementById('nName').value.trim()||'樂譜';
+    const inst=document.getElementById('nInst').value,name=document.getElementById('nName').value.trim()||document.getElementById('nKey').value.trim()||'樂譜';
     try{const o=await run('addRow','樂譜',{歌曲ID:s.id,名稱:name,連結:url,樂器:inst});s.charts.push({id:o.樂譜ID,name:o.名稱,url:o.連結,inst:o.樂器,by:o.加入者,at:o.加入時間});save();toast('已加入');renderSong();}
     catch(e){b.disabled=false;}
   };
+  document.getElementById('up').onclick=()=>uploadChart(s);
+}
+
+/* ---------- 上傳樂譜 ---------- */
+/* PDF：在手機上先把每頁轉成圖（網站看譜用），原檔也一起存；照片：縮到 2000px 再傳，多張＝多頁 */
+const MAX_PDF=15*1024*1024,MAX_PAGES=30;
+let PDFJS=null;
+async function pdfjs(){if(PDFJS)return PDFJS;const m=await import(BASE+'lib/pdfjs/pdf.min.mjs');m.GlobalWorkerOptions.workerSrc=BASE+'lib/pdfjs/pdf.worker.min.mjs';return PDFJS=m;}
+const b64=blob=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=()=>no(r.error);r.readAsDataURL(blob);});
+const toJpg=(canvas,q)=>new Promise(ok=>canvas.toBlob(ok,'image/jpeg',q));
+async function imgPage(file){
+  const url=URL.createObjectURL(file);
+  try{const im=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error('打不開這張圖：'+file.name));i.src=url;});
+    const k=Math.min(1,2000/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');
+    c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);
+    const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);
+    return b64(await toJpg(c,.85));}
+  finally{URL.revokeObjectURL(url);}
+}
+async function pdfPages(file,msg){
+  const L=await pdfjs(),data=new Uint8Array(await file.arrayBuffer());
+  const doc=await L.getDocument({data:data.slice(),isEvalSupported:false,cMapUrl:BASE+'lib/pdfjs/cmaps/',cMapPacked:true,standardFontDataUrl:BASE+'lib/pdfjs/standard_fonts/'}).promise;
+  if(doc.numPages>MAX_PAGES)throw new Error('這份 PDF 有 '+doc.numPages+' 頁，最多 '+MAX_PAGES+' 頁');
+  const out=[];
+  for(let i=1;i<=doc.numPages;i++){msg('整理第 '+i+' / '+doc.numPages+' 頁…');
+    const pg=await doc.getPage(i),v0=pg.getViewport({scale:1}),v=pg.getViewport({scale:Math.min(3,1600/v0.width)});
+    const c=document.createElement('canvas');c.width=Math.round(v.width);c.height=Math.round(v.height);
+    const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);
+    await pg.render({canvasContext:g,viewport:v}).promise;out.push(await b64(await toJpg(c,.82)));pg.cleanup();}
+  doc.destroy();return out;
+}
+async function uploadChart(s){
+  const files=[...document.getElementById('nFile').files],btn=document.getElementById('up'),box=document.getElementById('upMsg');
+  const msg=t=>{if(box)box.textContent=t;};
+  if(!files.length){toast('請先選檔案',true);return;}
+  const pdfs=files.filter(f=>/pdf$/i.test(f.type)||/\.pdf$/i.test(f.name)),imgs=files.filter(f=>!pdfs.includes(f));
+  if(pdfs.length&&files.length>1){toast('PDF 一次傳一份；照片可以一次選多張',true);return;}
+  if(imgs.some(f=>f.type&&!/^image\//.test(f.type))){toast('只能傳 PDF 或照片',true);return;}
+  if(imgs.length>MAX_PAGES){toast('照片一次最多 '+MAX_PAGES+' 張',true);return;}
+  if(pdfs.length&&pdfs[0].size>MAX_PDF){toast('PDF 太大（最多 15MB）',true);return;}
+  btn.disabled=true;let sent=false;
+  try{
+    const req={songId:s.id,inst:document.getElementById('nInst').value,key:document.getElementById('nKey').value.trim(),name:document.getElementById('nName').value.trim(),pdf:'',pages:[]};
+    if(pdfs.length){req.pages=await pdfPages(pdfs[0],msg);msg('準備上傳…');req.pdf=await b64(pdfs[0]);}
+    else for(let i=0;i<imgs.length;i++){msg('整理第 '+(i+1)+' / '+imgs.length+' 張…');req.pages.push(await imgPage(imgs[i]));}
+    msg('上傳中，請稍等（大約 10～30 秒）…');
+    sent=true;const o=await run('uploadChart',req);
+    s.charts.push({id:o.樂譜ID,name:o.名稱,url:o.連結,inst:o.樂器,pages:o.頁面,by:o.加入者,at:o.加入時間});save();
+    toast(o.待整理?'已上傳，先放在「待整理」':'已上傳');renderSong();
+  }catch(e){msg('');btn.disabled=false;if(!sent)toast('上傳失敗：'+((e&&e.message)||e),true);}
 }
 
 /* ---------- 載入：先顯示瀏覽器裡的副本，背景拿最新的 ---------- */
