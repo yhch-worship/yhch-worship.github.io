@@ -651,14 +651,24 @@ function cimgFail(el){const b=el.closest('.cimg');if(!b)return;b.querySelectorAl
 /* 往下捲時右上角顯示目前第幾頁 */
 document.addEventListener('scroll',e=>{const b=e.target;if(!b.classList||!b.classList.contains('cimg'))return;const n=$('#cpg');if(!n)return;const im=[...b.querySelectorAll('img')],y=b.scrollTop+b.clientHeight/3;let k=0;im.forEach((x,j)=>{if(x.offsetTop<=y)k=j;});n.textContent=(k+1)+' / '+im.length+' 頁';},true);
 /* ========= 一鍵分享曲序（手機跳出分享選單，可選 LINE；電腦複製到剪貼簿） ========= */
+/* 每首歌的進行：Intro → Verse ×2 → Chorus …（連續同一段合併成 ×N） */
+function structText(secs){const out=[];
+  (secs||[]).forEach(p=>{let t=String(p.段落名||'').replace(/\s*\n\s*/g,' ').trim();
+    if(!t||/^\(未命名段落\)$/.test(t))return;
+    t=t.replace(/\s*(?:[×*]|[xX](?=\s*\d))\s*(\d+)/g,' ×$1');
+    const m=t.match(/^(.*?) ×(\d+)$/),base=m?m[1]:t,n=m?+m[2]:1,last=out[out.length-1];
+    if(last&&last.b===base)last.n+=n;else out.push({b:base,n});});
+  return out.map(x=>x.b+(x.n>1?' ×'+x.n:'')).join(' → ');}
 function svcText(){
   const d=S.svc,s=d.service,lead=d.lineup.filter(m=>/主領|帶領/.test(m.位置)).map(m=>m.同工).filter(Boolean),md=d.lineup.filter(m=>/^MD$/i.test(m.位置)).map(m=>m.同工).filter(Boolean);
   const L=['🎵 '+fmtDate(s.日期)+' '+s.類型+(s.團別&&s.團別!=='OPEN'?'・'+s.團別+' 團':'')+' 曲序'];
   if(lead.length||md.length)L.push([lead.length?'主領：'+lead.join('、'):'',md.length?'MD：'+md.join('、'):''].filter(Boolean).join('　'));
   L.push('');
-  d.items.forEach((it,i)=>{const q=it.q;
+  d.items.forEach((it,i)=>{const q=it.q,st=structText(it.sections);
+    if(i)L.push('');
     L.push((i+1)+'. '+it.song.歌名+(q.調性?'　'+q.調性+' 調':'')+(q.速度?'　♩'+q.速度:''));
-    if(i<d.items.length-1&&q.接下一首)L.push('　→ 接下一首：'+q.接下一首);});
+    if(st)L.push(st);
+    if(i<d.items.length-1&&q.接下一首)L.push('👉 接下一首：'+q.接下一首);});
   L.push('','🔗 曲序和排練模式：'+ROOT+'setlist.html?s='+encodeURIComponent(s.聚會ID));
   return L.join('\n');
 }
