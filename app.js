@@ -35,8 +35,8 @@
     if (href.indexOf(ROOT) !== 0) return href;
     var u = new URL(href), p = {};
     u.searchParams.forEach(function (v, k) { p[k] = v; });
-    var file = u.pathname.replace(/^.*\//, '') || 'index.html';
-    if (file === 'index.html' && (p.page || p.s)) {
+    var file = u.pathname.replace(/^.*\//, '');
+    if ((file === '' || file === 'index.html') && (p.page || p.s)) {
       file = FILES[p.page] || (p.s ? FILES.setlist : FILES.home);
     }
     delete p.page;
