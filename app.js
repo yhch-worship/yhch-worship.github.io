@@ -18,6 +18,41 @@
   ];
   window.ROOT = ROOT;
 
+  /* ---------- 速度：先跟 Google 伺服器連線；換頁淡入 ---------- */
+  ['https://script.google.com', 'https://script.googleusercontent.com', 'https://lh3.googleusercontent.com'].forEach(function (h) {
+    var l = document.createElement('link'); l.rel = 'preconnect'; l.href = h; l.crossOrigin = ''; document.head.appendChild(l);
+  });
+  window.addEventListener('load', function () {
+    Object.keys(FILES).forEach(function (k) {
+      if (location.pathname.slice(-FILES[k].length) === FILES[k]) return;
+      var l = document.createElement('link'); l.rel = 'prefetch'; l.href = ROOT + FILES[k]; document.head.appendChild(l);
+    });
+  });
+
+  /* ---------- 共用上方列：⌂ 主頁＋三個功能（每頁同位置，目前這頁亮起） ---------- */
+  var NAV = [['setlist', '📋', '曲序'], ['pick', '🎵', '選歌'], ['charts', '🎼', '找譜']];
+  window.YH_HOME = function () { return '<a class="yhhome" href="' + ROOT + '" aria-label="主頁" title="主頁">⌂</a>'; };
+  window.YH_NAV = function (cur) {
+    return '<nav class="yhnav" aria-label="功能">' + NAV.map(function (n) {
+      return '<a href="' + ROOT + FILES[n[0]] + '"' + (n[0] === cur ? ' class="on" aria-current="page"' : '') + ' title="' + n[2] + '"><span>' + n[1] + '</span><b>' + n[2] + '</b></a>';
+    }).join('') + '</nav>';
+  };
+  var css = document.createElement('style');
+  css.textContent =
+    '@view-transition{navigation:auto}' +
+    '.yhnav{display:flex;gap:4px;flex-shrink:0}' +
+    'nav.yhnav a,body a.yhhome{display:inline-flex;align-items:center;justify-content:center;gap:4px;height:40px;min-width:40px;padding:0 10px;border-radius:20px;border:1px solid #3B4A58;color:#fff;text-decoration:none;font-size:14px;font-weight:700;white-space:nowrap;line-height:1}' +
+    'body a.yhhome{font-size:20px;padding:0;flex-shrink:0}' +
+    'nav.yhnav a span{font-size:17px}' +
+    'nav.yhnav a.on{border-color:#F5B83D;color:#F5B83D;background:rgba(245,184,61,.12)}' +
+    '@media(max-width:600px){nav.yhnav a{padding:0;width:44px;flex-direction:column;gap:1px;border-radius:12px}nav.yhnav a span{font-size:16px}nav.yhnav a b{font-size:10px;font-weight:700}}';
+  document.head.appendChild(css);
+
+  /* ---------- 資安：連結只放 http(s)，擋 javascript: 之類的連結 ---------- */
+  window.safeUrl = function (u) { u = String(u == null ? '' : u).trim(); return /^https?:\/\//i.test(u) ? u : '#'; };
+  /* 樂譜圖依螢幕大小下載（手機不用抓 2000px 的大圖） */
+  window.YH_IMGW = Math.max(800, Math.min(2000, Math.ceil((window.innerWidth || 1000) * (window.devicePixelRatio || 1) / 200) * 200));
+
   /* ---------- 網址參數 ---------- */
   function params() {
     var o = {};
