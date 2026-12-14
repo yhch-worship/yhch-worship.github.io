@@ -229,10 +229,6 @@ function parseText(text,songs,today){
     const hd=headerInfo(line,today);
     if(hd.date&&!out.date)out.date=hd.date;if(hd.team&&!out.team)out.team=hd.team;if(hd.type&&!out.type)out.type=hd.type;
     if(!numbered&&(hd.date||HEAD_RE.test(line))){cur=null;L(line,'head');return;}
-    /* 「第2、3首想連著唱」→ 記在那兩首上 */
-    const lk=!numbered&&line.match(/第\s*(\d{1,2})\s*[、,，和跟與&\-~～到]\s*第?\s*(\d{1,2})\s*首.*(連|接|串)/);
-    if(lk){const a=out.items[+lk[1]-1],b=out.items[+lk[2]-1];
-      if(a&&b){(a.notes=a.notes||[]).push('接下一首：和第 '+lk[2]+' 首連著唱');a.linkNext=true;L(line,'note',+lk[1]);return;}}
     if(!numbered&&NOTE_RE.test(line)){if(cur){(cur.notes=cur.notes||[]).push(line.replace(/^[（(［\[]\s*|\s*[）)］\]]$/g,''));ids.forEach(id=>addYt(cur,id));L(line,'note',out.items.indexOf(cur)+1);}else L(line,'skip');return;}
     const p=parseLine(line.replace(/\s*[-–|｜]\s*YouTube\s*$/i,''));if(!p.name){L(line,'skip');return;}
     const m=matchName(p.name,songs),top=m[0];
