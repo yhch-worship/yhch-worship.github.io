@@ -234,6 +234,9 @@ function parseText(text,songs,today){
     if(!numbered&&!(top&&top.sc>=0.6)&&!p.key&&!ids.length&&!nextIsLink){L(line,'skip');return;}
     const it=resolveItem({raw:line,name:p.name,key:p.key,tempo:p.tempo},songs,m);
     if(!it.songId&&!(top&&top.sc>=0.6))it.isNew=true;   /* 歌庫裡連像的都沒有 → 先當新歌（可以改） */
+    /* 「A/B」可能是組曲：整個名字對不到就先當新歌，只對到其中一段的放在「不是新歌？」讓人一鍵改 */
+    if(/[\/／]/.test(p.name)){const w=bestMatches(p.name,songs,1)[0];
+      if(!(w&&w.sc>=0.999)){Object.assign(it,{songId:'',name:p.name,isNew:true,alt:true});}}
     ids.forEach(id=>addYt(it,id));
     out.items.push(it);cur=it;L(line,'song',out.items.length);
   });
@@ -431,6 +434,8 @@ function rowHtml(it,i){
   let h=`<div class="drow ${ok?'':'q'} ${open?'open':''}"><div class="dh" data-act="exp" data-u="${it.uid}"><div class="num ${ok?'':'q'}">${i+1}</div>
     <div class="grow"><div class="dn">${esc(name)}${alt?`<small>${esc(alt.trim())}</small>`:''}</div>${meta.length?`<div class="dm">${meta.join('<span class="dot">・</span>')}</div>`:''}</div>
     <div class="dk"><span class="kb ${it.key?'':'g'}">${esc(keyTxt||'調?')}</span>${it.tempo?`<span class="muted">♩${esc(it.tempo)}</span>`:''}</div></div>`;
+  if(!s&&it.isNew&&it.alt&&!open){const cs=(it.cands||[]).map(id=>SONG[id]).filter(Boolean);
+    if(cs.length)h+=`<div class="dfix"><div class="chips" style="gap:6px;align-items:center"><span class="muted">可能是組曲，先當新歌。不是新歌？</span>${cs.map(c=>`<button class="chip s" data-act="pick" data-u="${it.uid}" data-id="${esc(c.id)}">${esc(c.name)}</button>`).join('')}</div></div>`;}
   // 要確認的：直接顯示選項
   if(!ok&&!it.needTitle){const cs=(it.cands||[]).map(id=>SONG[id]).filter(Boolean);
     h+=`<div class="dfix"><div style="font-size:13px;color:#92400E">${it.name?'歌庫沒有完全一樣的，是哪一首？':'這支影片是哪一首歌？'}</div>
