@@ -75,6 +75,12 @@ a.res{display:flex;align-items:center;gap:10px;text-decoration:none;background:#
 .st:first-child{border-top:0}
 .st.hl{background:var(--hl);border-radius:6px}
 .seq{font-size:13px;color:var(--sub);line-height:1.6;margin-top:2px}
+.badge.g{background:#DCFCE7;color:#166534;font-weight:700}
+.sug.new{color:var(--blue);font-weight:700;background:#F5F8FF}
+.newq{margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)}
+.ytl{display:flex;align-items:center;gap:8px;margin-top:8px;padding:8px 10px;background:#FEF2F2;border-radius:8px;font-size:13px}
+.ytl>span:first-child{color:#DC2626}
+.ytl a{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink)}
 </style>
 <link rel="stylesheet" href="theme.css?v=20261207d">
 </head>
@@ -141,19 +147,54 @@ function parseLine(line){
     .replace(/^[^\p{L}\p{N}]+/u,'').replace(/[\-–—:：,，.。、\s]+$/,'').trim();
   return {name,key:normKey(key),tempo};
 }
-/* 整段貼上的文字 → 草稿 */
+/* YouTube 連結 → 影片 id（youtu.be、watch?v=、shorts、live、music.youtube 都可以） */
+const YT_RE=/https?:\/\/(?:www\.|m\.|music\.)?(?:youtube\.com\/(?:watch\?\S*?\bv=|shorts\/|live\/|embed\/)|youtu\.be\/)([\w-]{11})\S*/g;
+function ytIds(line){const o=[];String(line||'').replace(YT_RE,(m,id)=>{if(!o.includes(id))o.push(id);return m;});return o;}
+const ytUrl=id=>'https:'+'/'+'/youtu.be/'+id;
+/* 影片標題 → 可能的歌名（《》【】「」裡的字、用 - | / 切開的每一段） */
+function titleCands(t){
+  t=String(t||'');const o=[];
+  const add=x=>{x=String(x||'').replace(/\b(official|music|lyrics?|video|mv|live|cover|audio|hd|4k|ver(sion)?|feat\.?|ft\.?)\b/gi,' ').replace(/官方|歌詞版|歌詞|動態歌詞|完整版|現場|敬拜|詩歌|新歌|中文|版本|live版|MV/gi,' ').replace(/[#＃]\S+/g,' ').replace(/\s+/g,' ').replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu,'').trim();if(x&&!o.includes(x))o.push(x);};
+  (t.match(/[《「『【〈][^》」』】〉]+[》」』】〉]/g)||[]).forEach(x=>add(x.slice(1,-1)));
+  const plain=t.replace(/[《「『【〈\[(（][^》」』】〉\])）]*[》」』】〉\])）]/g,' | ');
+  plain.split(/\s[-–—|｜\/／]\s|[|｜]|\s-\s?|\s{2,}/).forEach(add);
+  add(t);
+  return o;
+}
+/* 從影片標題找歌：每個候選都比一次，挑最像的 */
+function itemFromTitle(it,title,songs){
+  const cs=titleCands(title);let best=null,bm=[];
+  cs.forEach(c=>{const m=bestMatches(c,songs,3);if(m[0]&&(!best||m[0].sc>best.sc)){best={c,sc:m[0].sc};bm=m;}});
+  const guess=(best&&best.sc>=0.6?best.c:'')||cs.find(c=>/\p{Script=Han}/u.test(c))||cs[0]||'';
+  const r=resolveItem({raw:it.raw,name:guess,key:it.key,tempo:it.tempo},songs,bm.length?bm:null);
+  return Object.assign(it,r,{yt:it.yt,ytTitle:title,needTitle:false});
+}
+/* 整段貼上的文字 → 草稿（LINE 裡的 YouTube 連結也一起抓） */
 function parseText(text,songs,today){
   const out={date:'',type:'',team:'',items:[]};
-  String(text||'').split(/\r?\n/).forEach(raw=>{
-    const line=raw.trim();if(!line)return;
+  const lines=String(text||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+  let prev=null;   // 上一行變成的那首歌（下一行只有連結時，連結算它的）
+  lines.forEach((line,li)=>{
+    const ids=ytIds(line),rest=line.replace(/https?:\/\/\S+/g,' ').replace(NUM_RE,'').replace(/[^\p{L}\p{N}]/gu,'');
+    const numbered=NUM_RE.test(line);
+    if(ids.length&&!rest){   /* 這行只有連結 */
+      ids.forEach(id=>{
+        if(prev&&!prev.yt){prev.yt=id;}
+        else out.items.push({raw:line,name:'',songId:'',key:'',tempo:'',cands:[],copy:true,isNew:false,yt:id,needTitle:true});
+      });
+      prev=null;return;
+    }
+    const cur=prev;prev=null;
     const hd=headerInfo(line,today);
     if(hd.date&&!out.date)out.date=hd.date;if(hd.team&&!out.team)out.team=hd.team;if(hd.type&&!out.type)out.type=hd.type;
-    const numbered=NUM_RE.test(line);
     if(!numbered&&(hd.date||HEAD_RE.test(line)))return;
-    const p=parseLine(line);if(!p.name)return;
+    const p=parseLine(line.replace(/\s*[-–|｜]\s*YouTube\s*$/i,''));if(!p.name)return;
     const m=bestMatches(p.name,songs,3),top=m[0];
-    if(!numbered&&!(top&&top.sc>=0.6)&&!p.key)return;
-    out.items.push(resolveItem({raw:line,name:p.name,key:p.key,tempo:p.tempo},songs,m));
+    const nextIsLink=lines[li+1]&&ytIds(lines[li+1]).length&&!lines[li+1].replace(/https?:\/\/\S+/g,'').replace(NUM_RE,'').replace(/[^\p{L}\p{N}]/gu,'');
+    if(!numbered&&!(top&&top.sc>=0.6)&&!p.key&&!ids.length&&!nextIsLink)return;
+    const it=resolveItem({raw:line,name:p.name,key:p.key,tempo:p.tempo},songs,m);
+    if(ids.length)it.yt=ids[0];
+    out.items.push(it);prev=it;
   });
   return out;
 }
@@ -228,8 +269,9 @@ function songLine(s){
 function viewRes(){
   if(P.song)return viewSong(SONG[P.song]);
   const q=P.q.trim();
-  if(q){const m=bestMatches(q,SONGS,30);
-    return `<div class="sec"><div class="card">${m.map(x=>songLine(x.s)).join('')||`<div class="muted">找不到「${esc(q)}」。可以到「曲序草稿」直接加成新歌。</div>`}</div></div>`;}
+  if(q){const m=bestMatches(q,SONGS,30),exact=findByName(q);
+    return `<div class="sec"><div class="card">${m.map(x=>songLine(x.s)).join('')||`<div class="muted">歌庫裡找不到「${esc(q)}」。</div>`}
+      ${exact?'':`<div class="row wr newq"><span class="grow muted">${m.length?'都不是你要的歌？':'這是新歌嗎？'}</span><button class="btn d" data-act="newFromQ">＋ 把〈${esc(q)}〉當新歌加進草稿</button></div>`}</div></div>`;}
   const t=today(),list=SONGS.slice();
   const by={count:(a,b)=>b.count-a.count||(a.last<b.last?1:-1),recent:(a,b)=>(b.last||'')>(a.last||'')?1:-1,old:(a,b)=>(a.last||'9')<(b.last||'9')?-1:1};
   let arr=P.sort==='old'?list.filter(s=>s.count).sort(by.old):list.sort(by[P.sort]);
@@ -283,9 +325,9 @@ function viewDraft(){
     <div class="row" style="margin-top:10px"><a class="btn p" style="line-height:40px;text-decoration:none" href="${esc(svcUrl(r.id))}">打開這場聚會 →</a><button class="btn" data-act="closeResult">關閉</button></div></div></div>`;}
   // 貼上
   h+=`<div class="sec"><div class="card"><div class="h2">貼上歌單</div>
-   <textarea class="f" id="paste" rows="6" placeholder="把帶領在 LINE 傳的歌單整段貼上，例如：&#10;12/6 主日 B團&#10;1. 不停讚美祢 G&#10;2. 主我神 C 67&#10;3. 我心堅定於祢 A-C">${esc(D.text)}</textarea>
+   <textarea class="f" id="paste" rows="6" placeholder="把帶領在 LINE 傳的歌單整段貼上，例如：&#10;12/6 主日 B團&#10;1. 不停讚美祢 G&#10;https://youtu.be/…&#10;2. 主我神 C 67&#10;3. 我心堅定於祢 A-C">${esc(D.text)}</textarea>
    <div class="row wr" style="margin-top:8px"><button class="btn p" data-act="parse">整理成草稿</button></div>
-   <div class="muted" style="margin-top:6px">會自動比對歌名、調和速度；對不到的歌會請你挑。</div></div></div>`;
+   <div class="muted" style="margin-top:6px">會自動比對歌名、調和速度；有 YouTube 連結的會讀影片標題找歌，連結也會存成參考影片。對不到的歌會請你挑，或直接當新歌。</div></div></div>`;
   // 聚會資訊
   const same=D.date?P.data.services.filter(s=>s.date===D.date):[];
   h+=`<div class="sec"><div class="card"><div class="h2">這份曲序要放到</div>
@@ -302,12 +344,16 @@ function viewDraft(){
     if(s){const nu=nearUse(s,D.date,D.target),dup=D.items.findIndex(x=>x.songId===it.songId)!==i;
       body+=`<div class="muted" style="margin-top:6px">${s.count?`用過 ${s.count} 次・上次 ${esc(s.last||s.next)} ${esc(s.lastKey)} 調${s.lastTempo?'・♩'+s.lastTempo:''}`:'資料庫裡有，但還沒在聚會唱過'}
         ${nu?` <span class="badge w">${nu.dd<0?(-nu.dd)+' 天前':nu.dd>0?nu.dd+' 天後':'同一天'}・${esc(teamTxt(nu.sv.team)||nu.sv.type)}也唱</span>`:''}${dup?' <span class="badge r">重複</span>':''}</div>`;}
-    else if(it.isNew)body+=`<div class="muted" style="margin-top:6px">會新增成新歌〈${esc(it.name)}〉 <button class="btn" style="height:30px;font-size:13px" data-act="unNew" data-u="${it.uid}">取消</button></div>`;
+    else if(it.needTitle)body+=`<div class="muted" style="margin-top:6px">正在讀 YouTube 影片標題…</div>`;
+    else if(it.isNew){const cs=(it.cands||[]).map(id=>SONG[id]).filter(Boolean);
+      body+=`<div style="margin-top:6px"><span class="badge g">新歌</span> <span class="muted">寫進資料庫時會新增〈${esc(it.name)}〉這首歌</span> <button class="btn" style="height:30px;font-size:13px" data-act="unNew" data-u="${it.uid}">不是新歌</button></div>
+        ${cs.length?`<div class="chips" style="margin-top:6px;gap:6px;align-items:center"><span class="muted">還是其實是：</span>${cs.map(c=>`<button class="chip s" data-act="pick" data-u="${it.uid}" data-id="${esc(c.id)}">${esc(c.name)}</button>`).join('')}</div>`:''}`;}
     else{const cs=(it.cands||[]).map(id=>SONG[id]).filter(Boolean);
-      body+=`<div style="margin-top:8px;font-size:14px;color:#92400E">對不到〈${esc(it.name)}〉，是哪一首？</div><div class="chips" style="margin-top:6px;gap:6px">${cs.map(c=>`<button class="chip s" data-act="pick" data-u="${it.uid}" data-id="${esc(c.id)}">${esc(c.name)}</button>`).join('')}<button class="chip s" data-act="markNew" data-u="${it.uid}">＋ 當成新歌</button></div>
-        <input class="f" style="margin-top:6px" data-sug="${it.uid}" placeholder="或輸入歌名找" autocomplete="off"><div class="sugs" data-for="${it.uid}"></div>`;}
+      body+=`<div style="margin-top:8px;font-size:14px;color:#92400E">${it.name?`對不到〈${esc(it.name)}〉，是哪一首？`:'這支影片是哪一首歌？'}</div><div class="chips" style="margin-top:6px;gap:6px">${cs.map(c=>`<button class="chip s" data-act="pick" data-u="${it.uid}" data-id="${esc(c.id)}">${esc(c.name)}</button>`).join('')}${it.name?`<button class="chip s" data-act="markNew" data-u="${it.uid}">＋ 當成新歌〈${esc(it.name)}〉</button>`:''}</div>
+        <input class="f" style="margin-top:6px" data-sug="${it.uid}" placeholder="${it.name?'或輸入歌名找；歌庫沒有就直接打新歌名':'輸入歌名找；歌庫沒有就直接打新歌名'}" autocomplete="off"><div class="sugs" data-for="${it.uid}"></div>`;}
+    if(it.yt)body+=`<div class="ytl"><span>▶</span><a class="grow" href="${esc(ytUrl(it.yt))}" target="_blank" rel="noopener">${esc(it.ytTitle||'YouTube 影片')}</a><span class="muted">${s&&(s.v||[]).some(v=>ytIds(v.u)[0]===it.yt)?'歌庫已有':'會加進參考影片'}</span></div>`;
     h+=`<div class="card item ${ok?'':'bad'}" style="margin-bottom:0"><div class="row"><div class="num ${ok?'':'q'}">${i+1}</div>
-      <div class="grow" style="font-size:17px;font-weight:700">${esc(s?s.name:it.name)}${s?` <a href="#" data-act="song" data-id="${esc(s.id)}" style="font-size:12px;font-weight:400">看歌曲</a>`:''}</div>
+      <div class="grow" style="font-size:17px;font-weight:700">${esc(s?s.name:(it.name||(it.needTitle?'YouTube 影片':'（還不知道歌名）')))}${s?` <a href="#" data-act="song" data-id="${esc(s.id)}" style="font-size:12px;font-weight:400">看歌曲</a>`:''}</div>
       <input class="f" data-di="key" data-u="${it.uid}" value="${esc(it.key)}" placeholder="${esc(s&&s.lastKey?s.lastKey:'調')}" style="width:70px"></div>
       ${body}
       ${it.raw?`<div class="raw">原文：${esc(it.raw)}</div>`:''}
@@ -317,9 +363,9 @@ function viewDraft(){
       h+=`<div class="link ${k1&&k2&&k1!==k2?'w':''}"><b>${esc(k1||'?')} → ${esc(k2||'?')}</b>${k1&&k2&&k1!==k2?'　要轉調':''}</div>`;}
   });
   if(!D.items.length)h+='<div class="card muted">還沒有歌。貼上歌單按「整理成草稿」，或從下面／「查歌」加歌。</div>';
-  h+=`<div class="card" style="margin-top:12px"><div class="row"><input class="f grow" id="addName" data-sug="add" placeholder="加一首歌：輸入歌名" autocomplete="off"><button class="btn d" data-act="add">＋ 加入</button></div><div class="sugs" data-for="add"></div></div></div>`;
+  h+=`<div class="card" style="margin-top:12px"><div class="row"><input class="f grow" id="addName" data-sug="add" placeholder="加一首歌：輸入歌名（歌庫沒有的會當新歌）" autocomplete="off"><button class="btn d" data-act="add">＋ 加入</button></div><div class="sugs" data-for="add"></div></div></div>`;
   // 送出
-  const bad=D.items.filter(it=>!SONG[it.songId]&&!it.isNew).length;
+  const bad=D.items.filter(it=>!SONG[it.songId]&&!(it.isNew&&it.name)).length;
   h+=`<div class="sec"><div class="card"><div class="row wr"><button class="btn p grow" data-act="create" ${P.busy||!D.items.length?'disabled':''}>${P.busy?'寫入中…（每首約 2–3 秒）':D.target?'加到這場聚會':'建立聚會並寫進資料庫'}</button><button class="btn" data-act="clear" ${P.busy?'disabled':''}>清空草稿</button></div>
    ${bad?`<div class="muted" style="margin-top:6px;color:#92400E">還有 ${bad} 首沒對到歌</div>`:''}<div class="muted" style="margin-top:6px">寫進去之後，聚會狀態是「草稿」，大家可以在敬拜網站繼續改段落和提醒。</div></div></div>`;
   return h;
@@ -328,7 +374,20 @@ function viewDraft(){
 /* ================= 草稿操作 ================= */
 const itemOf=u=>P.d.items.find(x=>x.uid===u);
 function addSong(s,key){P.d.items.push({uid:uid(),raw:'',name:s.name,songId:s.id,key:key||'',tempo:'',cands:[],copy:true,isNew:false});saveDraft();}
-function findByName(v){const n=norm(v);return SONGS.find(s=>s._k.includes(n));}
+function findByName(v){const n=norm(v);return n?SONGS.find(s=>s._k.includes(n)):null;}
+/* 自己打的歌名歌庫沒有 → 直接當新歌放進草稿（附上最像的幾首，打錯字可以改選） */
+function addNew(name){name=String(name||'').trim();if(!name)return;
+  const m=bestMatches(name,SONGS,3);P.d.items.push({uid:uid(),raw:'',name,songId:'',key:'',tempo:'',cands:m.map(x=>x.s.id),copy:true,isNew:true});saveDraft();}
+/* 只有連結的那幾首：請後端讀影片標題，再拿標題找歌 */
+async function fetchTitles(){
+  const need=P.d.items.filter(it=>it.yt&&(it.needTitle||!it.ytTitle));if(!need.length)return;
+  let m={};try{m=await run('ytTitles',need.map(it=>it.yt))||{};}catch(e){}
+  need.forEach(it=>{const t=m[it.yt];
+    if(it.needTitle){it.wasLink=1;if(t)itemFromTitle(it,t,SONGS);else{it.needTitle=false;}}
+    else if(t)it.ytTitle=t;});
+  saveDraft();render();
+  const miss=need.filter(it=>it.wasLink&&!it.songId&&!it.isNew).length;need.forEach(it=>delete it.wasLink);if(miss)toast(miss+' 支影片要你確認是哪首歌');
+}
 
 /* ================= 事件 ================= */
 /* 打中文時（注音、拼音選字中）不要動作，選完字才更新，避免字重複或被搶去選歌 */
@@ -346,7 +405,9 @@ document.addEventListener('keydown',e=>{
   else if(el.id==='addName'){e.preventDefault();$('[data-act="add"]').click();}
   else if(el.dataset&&el.dataset.sug){const b=document.querySelector('.sugs[data-for="'+el.dataset.sug+'"] .sug');if(b){e.preventDefault();b.click();}}
 });
-function sugHtml(v){return v.trim()?bestMatches(v,SONGS,6).map(x=>`<button class="sug" data-act="sug" data-id="${esc(x.s.id)}"><span class="grow">${esc(x.s.name)}</span><span class="muted">${x.s.count?'用過 '+x.s.count+' 次':''}</span></button>`).join(''):'';}
+function sugHtml(v){v=v.trim();if(!v)return '';
+  return bestMatches(v,SONGS,6).map(x=>`<button class="sug" data-act="sug" data-id="${esc(x.s.id)}"><span class="grow">${esc(x.s.name)}</span><span class="muted">${x.s.count?'用過 '+x.s.count+' 次':''}</span></button>`).join('')
+    +(findByName(v)?'':`<button class="sug new" data-act="sugNew" data-name="${esc(v)}"><span class="grow">＋ 新增新歌〈${esc(v)}〉</span><span class="muted">歌庫沒有</span></button>`);}
 document.addEventListener('change',e=>{const el=e.target,ds=el.dataset;
   if(ds.dd){P.d[ds.dd]=el.value;if(ds.dd==='date')P.d.target='';saveDraft();render();return;}
   if(ds.di){const it=itemOf(ds.u);if(!it)return;it[ds.di]=el.type==='checkbox'?el.checked:normKey(el.value);saveDraft();render();return;}
@@ -369,12 +430,16 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
     if(P.d.items.length&&!confirm('用這段文字重新整理？目前草稿裡的 '+P.d.items.length+' 首會被取代。'))break;
     const r=parseText(txt,SONGS,today());applyParsed(r,txt);break;}
   case 'pick':{const it=itemOf(ds.u),s=SONG[ds.id];if(it&&s){it.songId=s.id;it.name=s.name;it.isNew=false;saveDraft();render();}break;}
-  case 'markNew':{const it=itemOf(ds.u);if(it){it.isNew=true;saveDraft();render();}break;}
+  case 'markNew':{const it=itemOf(ds.u);if(it&&it.name){it.isNew=true;saveDraft();render();}break;}
   case 'unNew':{const it=itemOf(ds.u);if(it){it.isNew=false;saveDraft();render();}break;}
   case 'mv':{const L=P.d.items,i=L.findIndex(x=>x.uid===ds.u),j=i+ +ds.dir;if(i<0||j<0||j>=L.length)break;[L[i],L[j]]=[L[j],L[i]];saveDraft();render();break;}
   case 'rm':P.d.items=P.d.items.filter(x=>x.uid!==ds.u);saveDraft();render();break;
   case 'add':{const v=($('#addName')||{}).value||'';if(!v.trim())break;const s=findByName(v);
-    if(s)addSong(s,'');else{const it=resolveItem({name:v.trim()},SONGS);it.uid=uid();P.d.items.push(it);}saveDraft();render();break;}
+    if(s)addSong(s,'');else{addNew(v);toast('〈'+v.trim()+'〉歌庫沒有，先當成新歌');}render();break;}
+  case 'newFromQ':{const v=P.q.trim();if(!v)break;if(P.d.items.some(x=>x.isNew&&norm(x.name)===norm(v))){toast('草稿裡已經有了');break;}addNew(v);toast('已把〈'+v+'〉當新歌加進草稿（第 '+P.d.items.length+' 首）');render();break;}
+  case 'sugNew':{const f=b.closest('.sugs').dataset.for,v=ds.name;if(!v)break;
+    if(f==='add')addNew(v);else{const it=itemOf(f);if(it){it.name=v;it.songId='';it.isNew=true;it.cands=bestMatches(v,SONGS,3).map(x=>x.s.id);}}
+    saveDraft();render();break;}
   case 'clear':if(P.d.items.length&&!confirm('清空整份草稿？'))break;P.d=newDraft();saveDraft();render();break;
   case 'closeResult':P.result=null;render();break;
   case 'create':create();break;
@@ -389,18 +454,19 @@ function applyParsed(r,txt){
   D.target='';
   if(D.date){const ex=P.data.services.find(s=>s.date===D.date&&D.team&&s.team===D.team&&!s.items.length);if(ex)D.target=ex.id;}
   saveDraft();render();
-  const miss=D.items.filter(x=>!x.songId).length;
-  toast(`整理出 ${D.items.length} 首`+(miss?`，${miss} 首要你確認`:''));
+  const miss=D.items.filter(x=>!x.songId&&!x.needTitle).length,yt=D.items.filter(x=>x.yt).length;
+  toast(`整理出 ${D.items.length} 首`+(yt?`（${yt} 個 YouTube 連結）`:'')+(miss?`，${miss} 首要你確認`:''));
+  fetchTitles();
 }
 async function create(){
   const D=P.d;
   if(!D.target&&!D.date){toast('請選日期',true);return;}
-  const bad=D.items.filter(it=>!SONG[it.songId]&&!it.isNew);
+  const bad=D.items.filter(it=>!SONG[it.songId]&&!(it.isNew&&it.name));
   if(bad.length){toast('還有 '+bad.length+' 首沒對到歌：先選一首，或按「當成新歌」',true);return;}
   const tg=D.target&&P.data.services.find(s=>s.id===D.target);
   const where=tg?`${fmtDate(tg.date)} ${tg.type}${tg.team?'・'+teamTxt(tg.team):''}（已經有的那場）`:`${fmtDate(D.date)} ${D.type}${D.team?'・'+teamTxt(D.team):''}（新建）`;
   if(!confirm(`要把 ${D.items.length} 首歌寫進 ${where} 嗎？`))return;
-  const items=D.items.map(it=>{const s=SONG[it.songId];return {songId:s?s.id:'',name:s?s.name:it.name,key:it.key||(s?s.lastKey:''),copy:!!(s&&it.copy)};});
+  const items=D.items.map(it=>{const s=SONG[it.songId];return {songId:s?s.id:'',name:s?s.name:it.name,key:it.key||(s?s.lastKey:''),copy:!!(s&&it.copy),video:it.yt?ytUrl(it.yt):'',videoTitle:it.ytTitle||''};});
   P.busy=true;render();
   try{
     const r=await run('createFromDraft',{target:D.target,date:D.date,type:D.type,team:D.team,items});
@@ -414,7 +480,7 @@ async function create(){
 (function(){
   const st=LS.get('data');if(st){try{index(st);}catch(e){}}
   render();
-  loadData().catch(()=>{if(!P.data)$('#app').innerHTML='<div class="loading">載入失敗，請重新整理</div>';});
+  loadData().then(()=>fetchTitles()).catch(()=>{if(!P.data)$('#app').innerHTML='<div class="loading">載入失敗，請重新整理</div>';});
   try{google.script.url.getLocation(loc=>{const p=loc.parameter||{};if(p.tab==='draft'){P.tab='draft';render();}});}catch(e){}
 })();
 </script>
