@@ -129,6 +129,8 @@ const norm=s=>String(s||'').toLowerCase().replace(/[祢袮妳]/g,'你').replace(
 function bigr(s){const m=new Map();for(let i=0;i<s.length-1;i++){const k=s.substr(i,2);m.set(k,(m.get(k)||0)+1);}return m;}
 function sim(a,b){
   if(!a||!b)return 0;if(a===b)return 1;
+  /* 一樣長、只打錯一個字（如鹿切慕溪水／如鹿渴慕溪水） */
+  if(a.length===b.length&&a.length>=5){let d=0;for(let i=0;i<a.length&&d<2;i++)if(a[i]!==b[i])d++;if(d===1)return 0.9;}
   if(b.includes(a)||a.includes(b))return 0.7+0.25*Math.min(a.length,b.length)/Math.max(a.length,b.length);
   if(a.length<2||b.length<2)return 0;
   const A=bigr(a),B=bigr(b);let n=0;A.forEach((v,k)=>{if(B.has(k))n+=Math.min(v,B.get(k));});
@@ -227,6 +229,10 @@ function parseText(text,songs,today){
     const hd=headerInfo(line,today);
     if(hd.date&&!out.date)out.date=hd.date;if(hd.team&&!out.team)out.team=hd.team;if(hd.type&&!out.type)out.type=hd.type;
     if(!numbered&&(hd.date||HEAD_RE.test(line))){cur=null;L(line,'head');return;}
+    /* 「第2、3首想連著唱」→ 記在那兩首上 */
+    const lk=!numbered&&line.match(/第\s*(\d{1,2})\s*[、,，和跟與&\-~～到]\s*第?\s*(\d{1,2})\s*首.*(連|接|串)/);
+    if(lk){const a=out.items[+lk[1]-1],b=out.items[+lk[2]-1];
+      if(a&&b){(a.notes=a.notes||[]).push('接下一首：和第 '+lk[2]+' 首連著唱');a.linkNext=true;L(line,'note',+lk[1]);return;}}
     if(!numbered&&NOTE_RE.test(line)){if(cur){(cur.notes=cur.notes||[]).push(line.replace(/^[（(［\[]\s*|\s*[）)］\]]$/g,''));ids.forEach(id=>addYt(cur,id));L(line,'note',out.items.indexOf(cur)+1);}else L(line,'skip');return;}
     const p=parseLine(line.replace(/\s*[-–|｜]\s*YouTube\s*$/i,''));if(!p.name){L(line,'skip');return;}
     const m=matchName(p.name,songs),top=m[0];
