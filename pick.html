@@ -250,7 +250,7 @@ function resolveItem(it,songs,m){
   /* 只差一兩個字的短歌名（例如「平安」對「平安夜」）不自動選，留給人確認 */
   const q=norm(it.name),near=top&&Math.max(0,...(top.s._k||songKeys(top.s)).map(k=>Math.min(k.length,q.length)/Math.max(k.length,q.length||1)));
   const sure=top&&(top.sc>=0.999||(top.sc>=0.8&&near>=0.75&&(!m[1]||m[1].sc<top.sc-0.1)));
-  return {raw:it.raw||'',name:sure?top.s.name:it.name,songId:sure?top.s.id:'',key:normKey(it.key||''),tempo:it.tempo||'',cands:m.map(x=>x.s.id),copy:true,isNew:false};
+  return {raw:it.raw||'',orig:sure&&norm(top.s.name)!==q?it.name:'',name:sure?top.s.name:it.name,songId:sure?top.s.id:'',key:normKey(it.key||''),tempo:it.tempo||'',cands:m.map(x=>x.s.id),copy:true,isNew:false};
 }
 /*PURE-END*/
 
@@ -438,6 +438,8 @@ function rowHtml(it,i){
     <div class="dk"><span class="kb ${it.key?'':'g'}">${esc(keyTxt||'調?')}</span>${it.tempo?`<span class="muted">♩${esc(it.tempo)}</span>`:''}</div></div>`;
   if(!s&&it.isNew&&it.alt&&!open){const cs=(it.cands||[]).map(id=>SONG[id]).filter(Boolean);
     if(cs.length)h+=`<div class="dfix"><div class="chips" style="gap:6px;align-items:center"><span class="muted">可能是組曲，先當新歌。不是新歌？</span>${cs.map(c=>`<button class="chip s" data-act="pick" data-u="${it.uid}" data-id="${esc(c.id)}">${esc(c.name)}</button>`).join('')}</div></div>`;}
+  /* 自動對到的歌名和原文不一樣（打錯字或寫法不同）：讓人一鍵改成新歌 */
+  if(s&&it.orig&&norm(it.orig)!==norm(s.name))h+=`<div class="dfix"><div class="chips" style="gap:6px;align-items:center"><span class="muted">原文寫〈${esc(it.orig)}〉，自動對到這首。</span><button class="chip s" data-act="origNew" data-u="${it.uid}">其實是新歌〈${esc(it.orig)}〉</button></div></div>`;
   // 要確認的：直接顯示選項
   if(!ok&&!it.needTitle){const cs=(it.cands||[]).map(id=>SONG[id]).filter(Boolean);
     h+=`<div class="dfix"><div style="font-size:13px;color:#92400E">${it.name?'歌庫沒有完全一樣的，是哪一首？':'這支影片是哪一首歌？'}</div>
@@ -525,6 +527,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
     if(P.d.items.length&&!confirm('用這段文字重新整理？目前草稿裡的 '+P.d.items.length+' 首會被取代。'))break;
     const r=parseText(txt,SONGS,today());applyParsed(r,txt);break;}
   case 'pick':{const it=itemOf(ds.u),s=SONG[ds.id];if(it&&s){it.songId=s.id;it.name=s.name;it.isNew=false;saveDraft();render();}break;}
+  case 'origNew':{const it=itemOf(ds.u);if(it&&it.orig){it.cands=[it.songId,...(it.cands||[]).filter(x=>x!==it.songId)];it.name=it.orig;it.songId='';it.isNew=true;it.orig='';saveDraft();render();}break;}
   case 'markNew':{const it=itemOf(ds.u);if(it&&it.name){it.isNew=true;saveDraft();render();}break;}
   case 'unNew':{const it=itemOf(ds.u);if(it){it.isNew=false;saveDraft();render();}break;}
   case 'mv':{const L=P.d.items,i=L.findIndex(x=>x.uid===ds.u),j=i+ +ds.dir;if(i<0||j<0||j>=L.length)break;[L[i],L[j]]=[L[j],L[i]];saveDraft();render();break;}
