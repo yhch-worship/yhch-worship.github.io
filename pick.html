@@ -76,6 +76,36 @@ a.res{display:flex;align-items:center;gap:10px;text-decoration:none;background:#
 .st.hl{background:var(--hl);border-radius:6px}
 .seq{font-size:13px;color:var(--sub);line-height:1.6;margin-top:2px}
 .badge.g{background:#DCFCE7;color:#166534;font-weight:700}
+.steps{max-width:960px;margin:0 auto;display:flex;gap:6px;padding:12px 14px 0}
+.steps button{flex:1;border:0;background:none;padding:6px 0 8px;font-size:14px;color:var(--sub);border-bottom:3px solid var(--line)}
+.steps button.on{color:var(--ink);font-weight:700;border-bottom-color:var(--ink)}
+.steps button.done{color:var(--ink);border-bottom-color:#9CA3AF}
+.steps button:disabled{cursor:default}
+.pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
+.pill{font-size:13px;padding:4px 10px;border-radius:14px;background:#EEF1F4;color:#33414E}
+.pill.w{background:#FEF3C7;color:#92400E;font-weight:700}.pill.g{background:#DCFCE7;color:#166534}
+.drow{background:var(--card);border:1px solid var(--line);border-radius:12px;margin-top:8px}
+.drow.q{border-color:#F59E0B;background:#FFFBF2}
+.dh{display:flex;align-items:center;gap:10px;padding:10px 12px;cursor:pointer}
+.dn{font-size:17px;font-weight:700;line-height:1.3}.dn small{font-size:12px;font-weight:400;color:var(--sub);margin-left:6px}
+.dm{font-size:12.5px;color:var(--sub);margin-top:3px;line-height:1.6}.dm .dot{opacity:.5}
+.ytc{color:#B91C1C}
+.dk{display:flex;flex-direction:column;align-items:flex-end;gap:2px;flex-shrink:0}
+.kb{min-width:46px;text-align:center;font-weight:700;border:1px solid var(--ink);border-radius:6px;padding:3px 6px;font-size:15px}
+.kb.g{border-style:dashed;color:var(--sub);font-weight:400}
+.dfix{padding:0 12px 12px 52px}
+.dx{padding:4px 12px 12px 52px;border-top:1px dashed var(--line)}
+.chip.nw{border-color:var(--ink);font-weight:700}
+.kx{font-size:12px;color:#9A3412;padding:4px 0 0 52px}
+details.src{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13px}
+details.src summary{cursor:pointer;color:var(--sub)}
+.sl2{display:flex;gap:8px;line-height:1.8;margin-top:2px}.sl2 i{font-style:normal;font-size:11px;min-width:34px;height:18px;line-height:18px;margin-top:4px;text-align:center;border-radius:4px;background:#E5E7EB;color:#555;flex-shrink:0}
+.sl2.song{font-weight:700}.sl2.song i{background:var(--ink);color:#fff}.sl2.head i{background:#475569;color:#fff}.sl2.link i{background:#FEE2E2;color:#B91C1C}
+.sl2.note,.sl2.link,.sl2.skip{color:var(--sub);padding-left:14px}.sl2.skip span{text-decoration:line-through}.sl2 span{word-break:break-all}
+.dock{position:sticky;bottom:0;z-index:4;background:var(--bg);border-top:1px solid var(--line);margin-top:10px}
+.dock .in{max-width:960px;margin:0 auto;display:flex;gap:8px;padding:10px 14px calc(10px + env(safe-area-inset-bottom))}
+.dock .btn.p{height:46px;font-size:16px}
+@media(min-width:760px){.dfix,.dx,.kx{padding-left:52px}}
 .sug.new{color:var(--blue);font-weight:700;background:#F5F8FF}
 .newq{margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)}
 .ytl{display:flex;align-items:center;gap:8px;margin-top:8px;padding:8px 10px;background:#FEF2F2;border-radius:8px;font-size:13px}
@@ -181,29 +211,30 @@ const NOTE_RE=/^[（(［\[]|^MV|MV\s*[是為:：]|原調|^備註|^註[:：]|^ps\
 /* 整段貼上的文字 → 草稿（LINE 裡的 YouTube 連結也一起抓）
    規則：一首歌那一行之後，到下一首歌之前的說明行和連結，都算這首歌的（第一個連結是主要的參考影片，其他的也會存成參考影片） */
 function parseText(text,songs,today){
-  const out={date:'',type:'',team:'',items:[]};
+  const out={date:'',type:'',team:'',items:[],lines:[]};
   const lines=String(text||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+  const L=(t,r,n)=>out.lines.push(n?{t,r,n}:{t,r});
   const onlyLink=l=>ytIds(l).length&&!l.replace(/https?:\/\/\S+/g,'').replace(NUM_RE,'').replace(/[^\p{L}\p{N}]/gu,'');
   const addYt=(it,id)=>{if(!it.yt)it.yt=id;else if(it.yt!==id&&!(it.yts||[]).includes(id))(it.yts=it.yts||[]).push(id);};
   let cur=null;   // 目前這首歌（後面的說明行、連結都算它的）
   lines.forEach((line,li)=>{
     const ids=ytIds(line),numbered=NUM_RE.test(line);
     if(onlyLink(line)){   /* 這行只有連結 */
-      if(cur){ids.forEach(id=>addYt(cur,id));return;}
+      if(cur){ids.forEach(id=>addYt(cur,id));L(line,'link',out.items.indexOf(cur)+1);return;}
       ids.forEach(id=>out.items.push({raw:line,name:'',songId:'',key:'',tempo:'',cands:[],copy:true,isNew:false,yt:id,needTitle:true}));
-      return;
+      L(line,'song',out.items.length);return;
     }
     const hd=headerInfo(line,today);
     if(hd.date&&!out.date)out.date=hd.date;if(hd.team&&!out.team)out.team=hd.team;if(hd.type&&!out.type)out.type=hd.type;
-    if(!numbered&&(hd.date||HEAD_RE.test(line))){cur=null;return;}
-    if(!numbered&&NOTE_RE.test(line)){if(cur){cur.raw+='\n'+line;ids.forEach(id=>addYt(cur,id));}return;}
-    const p=parseLine(line.replace(/\s*[-–|｜]\s*YouTube\s*$/i,''));if(!p.name)return;
+    if(!numbered&&(hd.date||HEAD_RE.test(line))){cur=null;L(line,'head');return;}
+    if(!numbered&&NOTE_RE.test(line)){if(cur){(cur.notes=cur.notes||[]).push(line.replace(/^[（(［\[]\s*|\s*[）)］\]]$/g,''));ids.forEach(id=>addYt(cur,id));L(line,'note',out.items.indexOf(cur)+1);}else L(line,'skip');return;}
+    const p=parseLine(line.replace(/\s*[-–|｜]\s*YouTube\s*$/i,''));if(!p.name){L(line,'skip');return;}
     const m=matchName(p.name,songs),top=m[0];
     const nextIsLink=lines[li+1]&&onlyLink(lines[li+1]);
-    if(!numbered&&!(top&&top.sc>=0.6)&&!p.key&&!ids.length&&!nextIsLink)return;
+    if(!numbered&&!(top&&top.sc>=0.6)&&!p.key&&!ids.length&&!nextIsLink){L(line,'skip');return;}
     const it=resolveItem({raw:line,name:p.name,key:p.key,tempo:p.tempo},songs,m);
     ids.forEach(id=>addYt(it,id));
-    out.items.push(it);cur=it;
+    out.items.push(it);cur=it;L(line,'song',out.items.length);
   });
   return out;
 }
@@ -216,7 +247,7 @@ function resolveItem(it,songs,m){
 /*PURE-END*/
 
 /* ================= 狀態 ================= */
-const P={data:null,tab:'search',q:'',song:null,sort:'count',more:40,hist:8,vid:0,busy:false,result:null,d:null,exp:{},sc:{}};
+const P={open:{},editHd:false,srcOpen:false,data:null,tab:'search',q:'',song:null,sort:'count',more:40,hist:8,vid:0,busy:false,result:null,d:null,exp:{},sc:{}};
 const SONG={};let SONGS=[];
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -234,6 +265,7 @@ let uidN=0;const uid=()=>'d'+(++uidN)+Date.now().toString(36);
 function newDraft(){return {text:'',date:'',type:'主日',team:'',target:'',items:[]};}
 P.d=LS.get('draft')||newDraft();
 P.d.items.forEach(it=>{if(!it.uid)it.uid=uid();});
+if(!P.d.step)P.d.step=P.d.items.length?'review':'paste';
 function saveDraft(){LS.set('draft',P.d);}
 
 /* ================= 資料整理 ================= */
@@ -327,67 +359,103 @@ function nearUse(s,date,skip){
   s.h.forEach(x=>{if(x.sv.id===skip)return;const dd=dayDiff(x.sv.date,date);if(Math.abs(dd)<=28&&(!best||Math.abs(dd)<Math.abs(best.dd)))best={dd,sv:x.sv};});
   return best;
 }
+function stepBar(n){
+  const st=[['paste','① 貼上'],['review','② 確認'],['','③ 寫入']];
+  return `<div class="steps">${st.map((x,i)=>`<button class="${i+1===n?'on':i+1<n?'done':''}" ${x[0]&&!P.busy&&!P.result?`data-act="step" data-v="${x[0]}"`:'disabled'}>${x[1]}</button>`).join('')}</div>`;
+}
 function viewDraft(){
-  const D=P.d,t=today();let h='';
-  if(P.result){const r=P.result;h+=`<div class="sec"><div class="card ok"><b>已寫進資料庫：${esc(fmtDate(r.date))} ${esc(r.type||'')}${r.team?'・'+esc(teamTxt(r.team)):''}</b>
+  const D=P.d;
+  if(P.result){const r=P.result;return stepBar(3)+`<div class="sec"><div class="card ok"><b>已寫進資料庫：${esc(fmtDate(r.date))} ${esc(r.type||'')}${r.team?'・'+esc(teamTxt(r.team)):''}</b>
     <div class="muted" style="margin-top:6px">${r.added.map(a=>esc(a.name)+'（'+esc(a.key||'?')+(a.copiedFrom?'，套用 '+esc(a.copiedFrom.slice(1,9))+' 的編排':'')+'）').join('、')}</div>
-    <div class="row" style="margin-top:10px"><a class="btn p" style="line-height:40px;text-decoration:none" href="${esc(svcUrl(r.id))}">打開這場聚會 →</a><button class="btn" data-act="closeResult">關閉</button></div></div></div>`;}
-  // 貼上
-  h+=`<div class="sec"><div class="card"><div class="h2">貼上歌單</div>
-   <textarea class="f" id="paste" rows="6" placeholder="把帶領在 LINE 傳的歌單整段貼上，例如：&#10;12/6 主日 B團&#10;1. 不停讚美祢 G&#10;https://youtu.be/…&#10;2. 主我神 C 67&#10;3. 我心堅定於祢 A-C">${esc(D.text)}</textarea>
-   <div class="row wr" style="margin-top:8px"><button class="btn p" data-act="parse">整理成草稿</button></div>
-   <div class="muted" style="margin-top:6px">會自動比對歌名、調和速度；有 YouTube 連結的會讀影片標題找歌，連結也會存成參考影片。對不到的歌會請你挑，或直接當新歌。</div></div></div>`;
-  // 聚會資訊
+    <div class="muted" style="margin-top:6px">聚會狀態是「草稿」，大家可以在敬拜網站繼續改段落和提醒。</div>
+    <div class="row wr" style="margin-top:10px"><a class="btn p" style="line-height:40px;text-decoration:none" href="${esc(svcUrl(r.id))}">打開這場聚會 →</a><button class="btn" data-act="closeResult">再排一場</button></div></div></div>`;}
+  if(D.step!=='review')return stepBar(1)+viewPaste();
+  return stepBar(2)+viewReview();
+}
+function viewPaste(){
+  const D=P.d;
+  return `<div class="sec"><div class="card"><div class="h2">把 LINE 的歌單整段貼上</div>
+   <textarea class="f" id="paste" rows="12" placeholder="例如：&#10;12/24 OPEN 平安夜音樂會&#10;普世歡騰 A 132&#10;MV是D調&#10;https://youtu.be/…&#10;一同齊聲宣揚 G 126&#10;平安夜 G 80">${esc(D.text)}</textarea>
+   <button class="btn p" style="width:100%;margin-top:10px;height:46px;font-size:16px" data-act="parse">整理 →</button>
+   <div class="muted" style="margin-top:8px;line-height:1.7">日期、團別、歌名、調、速度、YouTube 連結都會自動抓。「MV是A調」這種說明和下面的連結，會算在上一首歌裡。整理完先給你確認，還不會寫進資料庫。</div></div></div>
+   <div class="sec"><div class="row wr">${D.items.length?`<button class="btn" data-act="step" data-v="review">繼續目前的草稿（${D.items.length} 首）→</button>`:''}<button class="btn" data-act="blank">不貼，直接一首一首加 →</button></div></div>`;
+}
+function viewReview(){
+  const D=P.d,t=today();let h='';
+  const tg=D.target&&P.data.services.find(s=>s.id===D.target);
   const same=D.date?P.data.services.filter(s=>s.date===D.date):[];
-  h+=`<div class="sec"><div class="card"><div class="h2">這份曲序要放到</div>
-   <div class="row wr"><input class="f" type="date" data-dd="date" value="${esc(D.date)}" style="flex:1 1 150px"><select class="f" data-dd="type" style="flex:1 1 110px">${['主日','OPEN之夜','特別聚會'].map(x=>`<option ${x===D.type?'selected':''}>${x}</option>`).join('')}</select>
-   <select class="f" data-dd="team" style="flex:1 1 90px"><option value="">團別</option>${['A','B','C','D','OPEN','混團'].map(x=>`<option ${x===D.team?'selected':''}>${x}</option>`).join('')}</select></div>
-   ${same.length?`<div style="margin-top:8px"><select class="f" data-dd="target"><option value="">新建一場聚會</option>${same.map(s=>`<option value="${esc(s.id)}" ${s.id===D.target?'selected':''}>加到已經有的：${esc(fmtDate(s.date))} ${esc(s.type)}${s.team?'・'+esc(teamTxt(s.team)):''}（${s.items.length} 首${s.items.length?'：'+s.items.map(x=>SONG[x[0]]?SONG[x[0]].name:'').join('、'):''}）</option>`).join('')}</select>
-     ${!D.target?`<div class="muted" style="margin-top:4px">這天已經有聚會了，要加到那一場可以在上面選。</div>`:''}</div>`:''}
-   ${D.date&&D.date<t?'<div class="muted" style="margin-top:6px">這個日期已經過了</div>':''}</div></div>`;
+  // 聚會
+  h+=`<div class="sec"><div class="card"><div class="row"><div class="grow"><div style="font-size:19px;font-weight:700">${D.date?esc(fmtDate(D.date)):'<span style="color:#B45309">還沒有日期</span>'}</div>
+     <div class="muted" style="font-size:14px;margin-top:2px">${esc(D.type)}${D.team?'・'+esc(teamTxt(D.team)):''}・${tg?'加到已經有的那場':'新建一場'}</div></div><button class="btn" data-act="editHd">${P.editHd?'收起':'改'}</button></div>
+   ${P.editHd||!D.date?`<div class="row wr" style="margin-top:10px"><input class="f" type="date" data-dd="date" value="${esc(D.date)}" style="flex:1 1 150px"><select class="f" data-dd="type" style="flex:1 1 110px">${['主日','OPEN之夜','特別聚會'].map(x=>`<option ${x===D.type?'selected':''}>${x}</option>`).join('')}</select>
+     <select class="f" data-dd="team" style="flex:1 1 90px"><option value="">團別</option>${['A','B','C','D','OPEN','混團'].map(x=>`<option ${x===D.team?'selected':''}>${x}</option>`).join('')}</select></div>`:''}
+   ${same.length?`<div style="margin-top:8px"><select class="f" data-dd="target"><option value="">新建一場聚會</option>${same.map(s=>`<option value="${esc(s.id)}" ${s.id===D.target?'selected':''}>加到已經有的：${esc(fmtDate(s.date))} ${esc(s.type)}${s.team?'・'+esc(teamTxt(s.team)):''}（${s.items.length} 首）</option>`).join('')}</select></div>`:''}
+   ${D.date&&D.date<t?'<div class="muted" style="margin-top:6px;color:#B45309">這個日期已經過了</div>':''}</div>`;
+  // 摘要
+  const okN=D.items.filter(it=>SONG[it.songId]).length,newN=D.items.filter(it=>!SONG[it.songId]&&it.isNew&&it.name).length,
+        bad=D.items.filter(it=>!SONG[it.songId]&&!(it.isNew&&it.name)).length,vN=D.items.reduce((n,it)=>n+(it.yt?1+(it.yts||[]).length:0),0);
+  h+=`<div class="pills"><span class="pill">${D.items.length} 首</span>${okN?`<span class="pill">${okN} 首對到歌庫</span>`:''}${newN?`<span class="pill g">${newN} 首新歌</span>`:''}${bad?`<span class="pill w">${bad} 首要你確認</span>`:''}${vN?`<span class="pill">${vN} 支影片</span>`:''}</div></div>`;
   // 曲序
-  h+=`<div class="sec"><div class="h2">曲序</div>`;
-  D.items.forEach((it,i)=>{
-    const s=SONG[it.songId],ok=!!s||it.isNew,nx=D.items[i+1];
-    let body='';
-    if(s){const nu=nearUse(s,D.date,D.target),dup=D.items.findIndex(x=>x.songId===it.songId)!==i;
-      body+=`<div class="muted" style="margin-top:6px">${s.count?`用過 ${s.count} 次・上次 ${esc(s.last||s.next)} ${esc(s.lastKey)} 調${s.lastTempo?'・♩'+s.lastTempo:''}`:'資料庫裡有，但還沒在聚會唱過'}
-        ${nu?` <span class="badge w">${nu.dd<0?(-nu.dd)+' 天前':nu.dd>0?nu.dd+' 天後':'同一天'}・${esc(teamTxt(nu.sv.team)||nu.sv.type)}也唱</span>`:''}${dup?' <span class="badge r">重複</span>':''}</div>`;}
-    else if(it.needTitle)body+=`<div class="muted" style="margin-top:6px">正在讀 YouTube 影片標題…</div>`;
-    else if(it.isNew){const cs=(it.cands||[]).map(id=>SONG[id]).filter(Boolean);
-      body+=`<div style="margin-top:6px"><span class="badge g">新歌</span> <span class="muted">寫進資料庫時會新增〈${esc(it.name)}〉這首歌</span> <button class="btn" style="height:30px;font-size:13px" data-act="unNew" data-u="${it.uid}">不是新歌</button></div>
-        ${cs.length?`<div class="chips" style="margin-top:6px;gap:6px;align-items:center"><span class="muted">還是其實是：</span>${cs.map(c=>`<button class="chip s" data-act="pick" data-u="${it.uid}" data-id="${esc(c.id)}">${esc(c.name)}</button>`).join('')}</div>`:''}`;}
-    else{const cs=(it.cands||[]).map(id=>SONG[id]).filter(Boolean);
-      body+=`<div style="margin-top:8px;font-size:14px;color:#92400E">${it.name?`對不到〈${esc(it.name)}〉，是哪一首？`:'這支影片是哪一首歌？'}</div><div class="chips" style="margin-top:6px;gap:6px">${cs.map(c=>`<button class="chip s" data-act="pick" data-u="${it.uid}" data-id="${esc(c.id)}">${esc(c.name)}</button>`).join('')}${it.name?`<button class="chip s" data-act="markNew" data-u="${it.uid}">＋ 當成新歌〈${esc(it.name)}〉</button>`:''}</div>
-        <input class="f" style="margin-top:6px" data-sug="${it.uid}" placeholder="${it.name?'或輸入歌名找；歌庫沒有就直接打新歌名':'輸入歌名找；歌庫沒有就直接打新歌名'}" autocomplete="off"><div class="sugs" data-for="${it.uid}"></div>`;}
-    if(it.yt)[it.yt,...(it.yts||[])].forEach((id,k)=>{const t=k?(it.ytT||{})[id]:it.ytTitle;
-      body+=`<div class="ytl"><span>▶</span><a class="grow" href="${esc(ytUrl(id))}" target="_blank" rel="noopener">${esc(t||'YouTube 影片')}</a><span class="muted">${s&&(s.v||[]).some(v=>ytIds(v.u)[0]===id)?'歌庫已有':'會加進參考影片'}</span></div>`;});
-    h+=`<div class="card item ${ok?'':'bad'}" style="margin-bottom:0"><div class="row"><div class="num ${ok?'':'q'}">${i+1}</div>
-      <div class="grow" style="font-size:17px;font-weight:700">${esc(s?s.name:(it.name||(it.needTitle?'YouTube 影片':'（還不知道歌名）')))}${s?` <a href="#" data-act="song" data-id="${esc(s.id)}" style="font-size:12px;font-weight:400">看歌曲</a>`:''}</div>
-      <input class="f" data-di="key" data-u="${it.uid}" value="${esc(it.key)}" placeholder="${esc(s&&s.lastKey?s.lastKey:'調')}" style="width:70px"></div>
-      ${body}
-      ${it.raw?`<div class="raw">原文：${esc(it.raw)}</div>`:''}
-      <div class="row wr" style="margin-top:8px">${s?`<label class="row grow" style="font-size:13px"><input type="checkbox" data-di="copy" data-u="${it.uid}" ${it.copy?'checked':''}> 套用上次的編排（和弦自動轉調）</label>`:'<span class="grow"></span>'}
-      <button class="btn" data-act="mv" data-u="${it.uid}" data-dir="-1" ${i?'':'disabled'}>↑</button><button class="btn" data-act="mv" data-u="${it.uid}" data-dir="1" ${nx?'':'disabled'}>↓</button><button class="x" data-act="rm" data-u="${it.uid}" aria-label="移除">×</button></div></div>`;
-    if(nx){const k1=baseKey(it.key||(s&&s.lastKey)),n2=SONG[nx.songId],k2=baseKey(nx.key||(n2&&n2.lastKey));
-      h+=`<div class="link ${k1&&k2&&k1!==k2?'w':''}"><b>${esc(k1||'?')} → ${esc(k2||'?')}</b>${k1&&k2&&k1!==k2?'　要轉調':''}</div>`;}
-  });
-  if(!D.items.length)h+='<div class="card muted">還沒有歌。貼上歌單按「整理成草稿」，或從下面／「查歌」加歌。</div>';
-  h+=`<div class="card" style="margin-top:12px"><div class="row"><input class="f grow" id="addName" data-sug="add" placeholder="加一首歌：輸入歌名（歌庫沒有的會當新歌）" autocomplete="off"><button class="btn d" data-act="add">＋ 加入</button></div><div class="sugs" data-for="add"></div></div></div>`;
-  // 送出
-  const bad=D.items.filter(it=>!SONG[it.songId]&&!(it.isNew&&it.name)).length;
-  h+=`<div class="sec"><div class="card"><div class="row wr"><button class="btn p grow" data-act="create" ${P.busy||!D.items.length?'disabled':''}>${P.busy?'寫入中…（每首約 2–3 秒）':D.target?'加到這場聚會':'建立聚會並寫進資料庫'}</button><button class="btn" data-act="clear" ${P.busy?'disabled':''}>清空草稿</button></div>
-   ${bad?`<div class="muted" style="margin-top:6px;color:#92400E">還有 ${bad} 首沒對到歌</div>`:''}<div class="muted" style="margin-top:6px">寫進去之後，聚會狀態是「草稿」，大家可以在敬拜網站繼續改段落和提醒。</div></div></div>`;
+  h+=`<div class="sec" style="padding-top:6px">`;
+  D.items.forEach((it,i)=>{h+=rowHtml(it,i);
+    const nx=D.items[i+1];if(nx){const s=SONG[it.songId],k1=baseKey(it.key||(s&&s.lastKey)),n2=SONG[nx.songId],k2=baseKey(nx.key||(n2&&n2.lastKey));
+      if(k1&&k2&&k1!==k2)h+=`<div class="kx">${esc(k1)} → ${esc(k2)} 要轉調</div>`;}});
+  if(!D.items.length)h+='<div class="card muted">還沒有歌。用下面的框加歌，或回到「① 貼上」。</div>';
+  h+=`<div class="card" style="margin-top:10px"><div class="row"><input class="f grow" id="addName" data-sug="add" placeholder="再加一首：輸入歌名（歌庫沒有的會當新歌）" autocomplete="off"><button class="btn d" data-act="add">＋ 加入</button></div><div class="sugs" data-for="add"></div></div>
+   ${D.items.length?'<div class="muted" style="margin:6px 2px">點一首可以改調、換歌、排順序、看影片</div>':''}</div>`;
+  // 原文對照
+  if(D.lines&&D.lines.length){const RL={head:'聚會',note:'備註',link:'影片',skip:'略過'};
+    h+=`<div class="sec"><details class="src"${P.srcOpen?' open':''}><summary data-act="srcT">原文對照：每一行被當成什麼</summary>${D.lines.map(l=>`<div class="sl2 ${l.r}"><i>${l.r==='song'?l.n:RL[l.r]}</i><span>${esc(l.r==='link'?l.t.replace(/^https?:\/\/(www\.)?/,'').replace(/\?si=\S*/,''):l.t)}</span></div>`).join('')}</details></div>`;}
+  h+=`<div class="sec" style="text-align:center"><button class="btn" style="border:0;background:none;color:var(--sub);text-decoration:underline" data-act="clear">清空草稿</button></div>`;
+  // 底部
+  h+=`<div class="dock"><div class="in"><button class="btn" data-act="step" data-v="paste" ${P.busy?'disabled':''}>← 改原文</button><button class="btn p grow" data-act="create" ${P.busy||!D.items.length?'disabled':''}>${P.busy?'寫入中…（每首約 2–3 秒）':bad?`還有 ${bad} 首要確認`:(tg?'加到這場聚會':'寫進資料庫')+`（${D.items.length} 首）`}</button></div></div>`;
   return h;
+}
+function rowHtml(it,i){
+  const D=P.d,s=SONG[it.songId],ok=!!s||(it.isNew&&it.name),open=!!P.open[it.uid],L=D.items.length;
+  const vids=it.yt?[it.yt,...(it.yts||[])]:[];
+  const name=s?s.name:(it.name||(it.needTitle?'YouTube 影片':'（還不知道歌名）'));
+  const alt=it.raw&&s?(it.raw.match(/^[^\/／]*?([A-Za-z][A-Za-z '’]+)\s*[\/／]/)||[])[1]:'';
+  const nu=s&&nearUse(s,D.date,D.target),dup=s&&D.items.findIndex(x=>x.songId===it.songId)!==i;
+  const meta=[];
+  if(!s&&it.isNew&&it.name)meta.push('<span class="badge g">新歌</span>');
+  if(it.needTitle)meta.push('正在讀影片標題…');
+  if(vids.length)meta.push(`<span class="ytc">▶ ${vids.length} 支影片</span>`);
+  (it.notes||[]).forEach(n=>meta.push(esc(n)));
+  if(nu)meta.push(`<span class="badge w">${nu.dd<0?(-nu.dd)+' 天前':nu.dd>0?nu.dd+' 天後':'同一天'}${esc(teamTxt(nu.sv.team)||nu.sv.type)}也唱</span>`);
+  if(dup)meta.push('<span class="badge r">重複</span>');
+  const keyTxt=it.key||(s&&s.lastKey?s.lastKey:'');
+  let h=`<div class="drow ${ok?'':'q'} ${open?'open':''}"><div class="dh" data-act="exp" data-u="${it.uid}"><div class="num ${ok?'':'q'}">${i+1}</div>
+    <div class="grow"><div class="dn">${esc(name)}${alt?`<small>${esc(alt.trim())}</small>`:''}</div>${meta.length?`<div class="dm">${meta.join('<span class="dot">・</span>')}</div>`:''}</div>
+    <div class="dk"><span class="kb ${it.key?'':'g'}">${esc(keyTxt||'調?')}</span>${it.tempo?`<span class="muted">♩${esc(it.tempo)}</span>`:''}</div></div>`;
+  // 要確認的：直接顯示選項
+  if(!ok&&!it.needTitle){const cs=(it.cands||[]).map(id=>SONG[id]).filter(Boolean);
+    h+=`<div class="dfix"><div style="font-size:13px;color:#92400E">${it.name?'歌庫沒有完全一樣的，是哪一首？':'這支影片是哪一首歌？'}</div>
+      <div class="chips" style="margin-top:6px;gap:6px">${cs.map(c=>`<button class="chip s" data-act="pick" data-u="${it.uid}" data-id="${esc(c.id)}">${esc(c.name)}</button>`).join('')}${it.name?`<button class="chip s nw" data-act="markNew" data-u="${it.uid}">＋ 當新歌〈${esc(it.name)}〉</button>`:''}</div>
+      <input class="f" style="margin-top:6px" data-sug="${it.uid}" placeholder="打字找歌；歌庫沒有就打新歌名" autocomplete="off"><div class="sugs" data-for="${it.uid}"></div></div>`;}
+  if(open){
+    h+=`<div class="dx">`;
+    if(s)h+=`<div class="muted">${s.count?`用過 ${s.count} 次・上次 ${esc(s.last||s.next)} ${esc(s.lastKey)} 調${s.lastTempo?'・♩'+s.lastTempo:''}`:'歌庫裡有，但還沒在聚會唱過'}　<a href="#" data-act="song" data-id="${esc(s.id)}">看歌曲</a></div>`;
+    h+=`<div class="row wr" style="margin-top:8px"><label class="row" style="font-size:14px">調 <input class="f" data-di="key" data-u="${it.uid}" value="${esc(it.key)}" placeholder="${esc(s&&s.lastKey?s.lastKey:'調')}" style="width:76px"></label>
+      ${s?`<label class="row grow" style="font-size:13px"><input type="checkbox" data-di="copy" data-u="${it.uid}" ${it.copy?'checked':''}> 套用上次的編排（和弦自動轉調）</label>`:''}</div>`;
+    vids.forEach((id,k)=>{const t=k?(it.ytT||{})[id]:it.ytTitle;
+      h+=`<div class="ytl"><span>▶</span><a class="grow" href="${esc(ytUrl(id))}" target="_blank" rel="noopener">${esc(t||'YouTube 影片')}</a><span class="muted">${s&&(s.v||[]).some(v=>ytIds(v.u)[0]===id)?'歌庫已有':'會存成參考影片'}</span></div>`;});
+    if(!s&&it.isNew){const cs=(it.cands||[]).map(id=>SONG[id]).filter(Boolean);
+      h+=`<div class="chips" style="margin-top:8px;gap:6px;align-items:center"><span class="muted">不是新歌？</span>${cs.map(c=>`<button class="chip s" data-act="pick" data-u="${it.uid}" data-id="${esc(c.id)}">${esc(c.name)}</button>`).join('')}<button class="chip s" data-act="unNew" data-u="${it.uid}">都不是，重新找</button></div>`;}
+    if(s)h+=`<div style="margin-top:8px"><input class="f" data-sug="${it.uid}" placeholder="換成別首：輸入歌名" autocomplete="off"><div class="sugs" data-for="${it.uid}"></div></div>`;
+    if(it.raw)h+=`<div class="raw">原文：${esc(it.raw)}</div>`;
+    h+=`<div class="row" style="margin-top:8px;justify-content:flex-end"><button class="btn" data-act="mv" data-u="${it.uid}" data-dir="-1" ${i?'':'disabled'}>↑ 上移</button><button class="btn" data-act="mv" data-u="${it.uid}" data-dir="1" ${i<L-1?'':'disabled'}>↓ 下移</button><button class="btn" style="color:#B91C1C" data-act="rm" data-u="${it.uid}">刪掉這首</button></div></div>`;
+  }
+  return h+'</div>';
 }
 
 /* ================= 草稿操作 ================= */
 const itemOf=u=>P.d.items.find(x=>x.uid===u);
-function addSong(s,key){P.d.items.push({uid:uid(),raw:'',name:s.name,songId:s.id,key:key||'',tempo:'',cands:[],copy:true,isNew:false});saveDraft();}
+function addSong(s,key){P.d.step='review';P.d.items.push({uid:uid(),raw:'',name:s.name,songId:s.id,key:key||'',tempo:'',cands:[],copy:true,isNew:false});saveDraft();}
 function findByName(v){const n=norm(v);return n?SONGS.find(s=>s._k.includes(n)):null;}
 /* 自己打的歌名歌庫沒有 → 直接當新歌放進草稿（附上最像的幾首，打錯字可以改選） */
 function addNew(name){name=String(name||'').trim();if(!name)return;
-  const m=bestMatches(name,SONGS,3);P.d.items.push({uid:uid(),raw:'',name,songId:'',key:'',tempo:'',cands:m.map(x=>x.s.id),copy:true,isNew:true});saveDraft();}
+  const m=bestMatches(name,SONGS,3);P.d.step='review';P.d.items.push({uid:uid(),raw:'',name,songId:'',key:'',tempo:'',cands:m.map(x=>x.s.id),copy:true,isNew:true});saveDraft();}
 /* 只有連結的那幾首：請後端讀影片標題，再拿標題找歌 */
 async function fetchTitles(){
   const need=P.d.items.filter(it=>it.yt&&(it.needTitle||!it.ytTitle||(it.yts||[]).some(id=>!(it.ytT||{})[id])));if(!need.length)return;
@@ -438,6 +506,11 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
     P.exp[id]=1;renderRes();
     if(!P.sc[id])run('getService',id).then(d=>{P.sc[id]=d;renderRes();}).catch(()=>{delete P.exp[id];renderRes();});break;}
   case 'toDraft':{const s=SONG[ds.id];if(!s||P.d.items.some(x=>x.songId===s.id))break;addSong(s,'');toast('已加進草稿（第 '+P.d.items.length+' 首）');render();break;}
+  case 'step':P.d.step=ds.v;saveDraft();render();window.scrollTo(0,0);break;
+  case 'blank':P.d.step='review';saveDraft();render();window.scrollTo(0,0);setTimeout(()=>{const a=$('#addName');if(a)a.focus();},50);break;
+  case 'exp':if(e.target.closest('a,input,button:not([data-act="exp"])'))break;P.open[ds.u]=!P.open[ds.u];render();break;
+  case 'editHd':P.editHd=!P.editHd;render();break;
+  case 'srcT':P.srcOpen=!P.srcOpen;break;
   case 'parse':{const txt=($('#paste')||{}).value||'';if(!txt.trim()){toast('先貼上歌單',true);break;}
     if(P.d.items.length&&!confirm('用這段文字重新整理？目前草稿裡的 '+P.d.items.length+' 首會被取代。'))break;
     const r=parseText(txt,SONGS,today());applyParsed(r,txt);break;}
@@ -453,7 +526,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
     if(f==='add')addNew(v);else{const it=itemOf(f);if(it){it.name=v;it.songId='';it.isNew=true;it.cands=bestMatches(v,SONGS,3).map(x=>x.s.id);}}
     saveDraft();render();break;}
   case 'clear':if(P.d.items.length&&!confirm('清空整份草稿？'))break;P.d=newDraft();saveDraft();render();break;
-  case 'closeResult':P.result=null;render();break;
+  case 'closeResult':P.result=null;P.d.step='paste';saveDraft();render();window.scrollTo(0,0);break;
   case 'create':create();break;
   case 'sug':{const f=b.closest('.sugs').dataset.for,s=SONG[ds.id];if(!s)break;
     if(f==='add')addSong(s,'');else{const it=itemOf(f);if(it){it.songId=s.id;it.name=s.name;it.isNew=false;}}
@@ -461,13 +534,13 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
   }
 });
 function applyParsed(r,txt){
-  const D=P.d;D.text=txt;D.items=r.items.map(it=>Object.assign(it,{uid:uid()}));
+  const D=P.d;D.text=txt;D.items=r.items.map(it=>Object.assign(it,{uid:uid()}));D.lines=r.lines;D.step='review';P.open={};P.editHd=false;
   if(r.date)D.date=r.date;if(r.type)D.type=r.type;if(r.team)D.team=r.team;
   D.target='';
   if(D.date){const ex=P.data.services.find(s=>s.date===D.date&&D.team&&s.team===D.team&&!s.items.length);if(ex)D.target=ex.id;}
-  saveDraft();render();
-  const miss=D.items.filter(x=>!x.songId&&!x.needTitle).length,yt=D.items.filter(x=>x.yt).length;
-  toast(`整理出 ${D.items.length} 首`+(yt?`（${yt} 個 YouTube 連結）`:'')+(miss?`，${miss} 首要你確認`:''));
+  saveDraft();render();window.scrollTo(0,0);
+  const miss=D.items.filter(x=>!x.songId&&!x.needTitle).length,yt=D.items.reduce((n,x)=>n+(x.yt?1+(x.yts||[]).length:0),0);
+  toast(`整理出 ${D.items.length} 首`+(yt?`、${yt} 支影片`:'')+(miss?`，${miss} 首要你確認`:''));
   fetchTitles();
 }
 async function create(){
