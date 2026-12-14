@@ -233,6 +233,7 @@ function parseText(text,songs,today){
     const nextIsLink=lines[li+1]&&onlyLink(lines[li+1]);
     if(!numbered&&!(top&&top.sc>=0.6)&&!p.key&&!ids.length&&!nextIsLink){L(line,'skip');return;}
     const it=resolveItem({raw:line,name:p.name,key:p.key,tempo:p.tempo},songs,m);
+    if(!it.songId&&!(top&&top.sc>=0.6))it.isNew=true;   /* 歌庫裡連像的都沒有 → 先當新歌（可以改） */
     ids.forEach(id=>addYt(it,id));
     out.items.push(it);cur=it;L(line,'song',out.items.length);
   });
@@ -241,7 +242,9 @@ function parseText(text,songs,today){
 /* 把歌名對到歌庫：很確定就直接選，不確定就留候選 */
 function resolveItem(it,songs,m){
   m=m||bestMatches(it.name,songs,3);const top=m[0];
-  const sure=top&&(top.sc>=0.999||(top.sc>=0.8&&(!m[1]||m[1].sc<top.sc-0.1)));
+  /* 只差一兩個字的短歌名（例如「平安」對「平安夜」）不自動選，留給人確認 */
+  const q=norm(it.name),near=top&&Math.max(0,...(top.s._k||songKeys(top.s)).map(k=>Math.min(k.length,q.length)/Math.max(k.length,q.length||1)));
+  const sure=top&&(top.sc>=0.999||(top.sc>=0.8&&near>=0.75&&(!m[1]||m[1].sc<top.sc-0.1)));
   return {raw:it.raw||'',name:sure?top.s.name:it.name,songId:sure?top.s.id:'',key:normKey(it.key||''),tempo:it.tempo||'',cands:m.map(x=>x.s.id),copy:true,isNew:false};
 }
 /*PURE-END*/
