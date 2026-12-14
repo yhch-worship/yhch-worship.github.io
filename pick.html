@@ -119,6 +119,7 @@ function headerInfo(line,today){
   const o={date:'',team:'',type:''};
   let m=line.match(/(20\d{2})\s*[\/.\-年]\s*(\d{1,2})\s*[\/.\-月]\s*(\d{1,2})/);
   if(m)o.date=ymd(m[1],m[2],m[3]);
+  else if((m=line.match(/(?<!\d)(20\d{2})(\d{2})(\d{2})(?!\d)/)))o.date=ymd(m[1],m[2],m[3]);
   else if((m=line.match(/(?<![\d.\/])(\d{1,2})\s*[\/月]\s*(\d{1,2})(?![\d\/])/))){
     let y=+today.slice(0,4),d=ymd(y,m[1],m[2]);
     if(d){if(dayDiff(d,today)<-60)d=ymd(y+1,m[1],m[2]);else if(dayDiff(d,today)>300)d=ymd(y-1,m[1],m[2]);}
@@ -169,32 +170,40 @@ function itemFromTitle(it,title,songs){
   const r=resolveItem({raw:it.raw,name:guess,key:it.key,tempo:it.tempo},songs,bm.length?bm:null);
   return Object.assign(it,r,{yt:it.yt,ytTitle:title,needTitle:false});
 }
-/* 整段貼上的文字 → 草稿（LINE 裡的 YouTube 連結也一起抓） */
+/* 歌名有「英文/中文」兩個名字時，每個都比一次，挑最像的 */
+function matchName(name,songs){
+  let best=bestMatches(name,songs,3);
+  String(name).split(/\s*[\/／|｜]\s*/).filter(x=>x&&x!==name).forEach(part=>{const m=bestMatches(part,songs,3);if(m[0]&&(!best[0]||m[0].sc>best[0].sc))best=m;});
+  return best;
+}
+/* 說明行：「MV是A調」「（中文版 MV 是 F 調）」這種，算上一首歌的備註，不是新的一首 */
+const NOTE_RE=/^[（(［\[]|^MV|MV\s*[是為:：]|原調|^備註|^註[:：]|^ps\b/i;
+/* 整段貼上的文字 → 草稿（LINE 裡的 YouTube 連結也一起抓）
+   規則：一首歌那一行之後，到下一首歌之前的說明行和連結，都算這首歌的（第一個連結是主要的參考影片，其他的也會存成參考影片） */
 function parseText(text,songs,today){
   const out={date:'',type:'',team:'',items:[]};
   const lines=String(text||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
-  let prev=null;   // 上一行變成的那首歌（下一行只有連結時，連結算它的）
+  const onlyLink=l=>ytIds(l).length&&!l.replace(/https?:\/\/\S+/g,'').replace(NUM_RE,'').replace(/[^\p{L}\p{N}]/gu,'');
+  const addYt=(it,id)=>{if(!it.yt)it.yt=id;else if(it.yt!==id&&!(it.yts||[]).includes(id))(it.yts=it.yts||[]).push(id);};
+  let cur=null;   // 目前這首歌（後面的說明行、連結都算它的）
   lines.forEach((line,li)=>{
-    const ids=ytIds(line),rest=line.replace(/https?:\/\/\S+/g,' ').replace(NUM_RE,'').replace(/[^\p{L}\p{N}]/gu,'');
-    const numbered=NUM_RE.test(line);
-    if(ids.length&&!rest){   /* 這行只有連結 */
-      ids.forEach(id=>{
-        if(prev&&!prev.yt){prev.yt=id;}
-        else out.items.push({raw:line,name:'',songId:'',key:'',tempo:'',cands:[],copy:true,isNew:false,yt:id,needTitle:true});
-      });
-      prev=null;return;
+    const ids=ytIds(line),numbered=NUM_RE.test(line);
+    if(onlyLink(line)){   /* 這行只有連結 */
+      if(cur){ids.forEach(id=>addYt(cur,id));return;}
+      ids.forEach(id=>out.items.push({raw:line,name:'',songId:'',key:'',tempo:'',cands:[],copy:true,isNew:false,yt:id,needTitle:true}));
+      return;
     }
-    const cur=prev;prev=null;
     const hd=headerInfo(line,today);
     if(hd.date&&!out.date)out.date=hd.date;if(hd.team&&!out.team)out.team=hd.team;if(hd.type&&!out.type)out.type=hd.type;
-    if(!numbered&&(hd.date||HEAD_RE.test(line)))return;
+    if(!numbered&&(hd.date||HEAD_RE.test(line))){cur=null;return;}
+    if(!numbered&&NOTE_RE.test(line)){if(cur){cur.raw+='\n'+line;ids.forEach(id=>addYt(cur,id));}return;}
     const p=parseLine(line.replace(/\s*[-–|｜]\s*YouTube\s*$/i,''));if(!p.name)return;
-    const m=bestMatches(p.name,songs,3),top=m[0];
-    const nextIsLink=lines[li+1]&&ytIds(lines[li+1]).length&&!lines[li+1].replace(/https?:\/\/\S+/g,'').replace(NUM_RE,'').replace(/[^\p{L}\p{N}]/gu,'');
+    const m=matchName(p.name,songs),top=m[0];
+    const nextIsLink=lines[li+1]&&onlyLink(lines[li+1]);
     if(!numbered&&!(top&&top.sc>=0.6)&&!p.key&&!ids.length&&!nextIsLink)return;
     const it=resolveItem({raw:line,name:p.name,key:p.key,tempo:p.tempo},songs,m);
-    if(ids.length)it.yt=ids[0];
-    out.items.push(it);prev=it;
+    ids.forEach(id=>addYt(it,id));
+    out.items.push(it);cur=it;
   });
   return out;
 }
@@ -351,7 +360,8 @@ function viewDraft(){
     else{const cs=(it.cands||[]).map(id=>SONG[id]).filter(Boolean);
       body+=`<div style="margin-top:8px;font-size:14px;color:#92400E">${it.name?`對不到〈${esc(it.name)}〉，是哪一首？`:'這支影片是哪一首歌？'}</div><div class="chips" style="margin-top:6px;gap:6px">${cs.map(c=>`<button class="chip s" data-act="pick" data-u="${it.uid}" data-id="${esc(c.id)}">${esc(c.name)}</button>`).join('')}${it.name?`<button class="chip s" data-act="markNew" data-u="${it.uid}">＋ 當成新歌〈${esc(it.name)}〉</button>`:''}</div>
         <input class="f" style="margin-top:6px" data-sug="${it.uid}" placeholder="${it.name?'或輸入歌名找；歌庫沒有就直接打新歌名':'輸入歌名找；歌庫沒有就直接打新歌名'}" autocomplete="off"><div class="sugs" data-for="${it.uid}"></div>`;}
-    if(it.yt)body+=`<div class="ytl"><span>▶</span><a class="grow" href="${esc(ytUrl(it.yt))}" target="_blank" rel="noopener">${esc(it.ytTitle||'YouTube 影片')}</a><span class="muted">${s&&(s.v||[]).some(v=>ytIds(v.u)[0]===it.yt)?'歌庫已有':'會加進參考影片'}</span></div>`;
+    if(it.yt)[it.yt,...(it.yts||[])].forEach((id,k)=>{const t=k?(it.ytT||{})[id]:it.ytTitle;
+      body+=`<div class="ytl"><span>▶</span><a class="grow" href="${esc(ytUrl(id))}" target="_blank" rel="noopener">${esc(t||'YouTube 影片')}</a><span class="muted">${s&&(s.v||[]).some(v=>ytIds(v.u)[0]===id)?'歌庫已有':'會加進參考影片'}</span></div>`;});
     h+=`<div class="card item ${ok?'':'bad'}" style="margin-bottom:0"><div class="row"><div class="num ${ok?'':'q'}">${i+1}</div>
       <div class="grow" style="font-size:17px;font-weight:700">${esc(s?s.name:(it.name||(it.needTitle?'YouTube 影片':'（還不知道歌名）')))}${s?` <a href="#" data-act="song" data-id="${esc(s.id)}" style="font-size:12px;font-weight:400">看歌曲</a>`:''}</div>
       <input class="f" data-di="key" data-u="${it.uid}" value="${esc(it.key)}" placeholder="${esc(s&&s.lastKey?s.lastKey:'調')}" style="width:70px"></div>
@@ -380,8 +390,10 @@ function addNew(name){name=String(name||'').trim();if(!name)return;
   const m=bestMatches(name,SONGS,3);P.d.items.push({uid:uid(),raw:'',name,songId:'',key:'',tempo:'',cands:m.map(x=>x.s.id),copy:true,isNew:true});saveDraft();}
 /* 只有連結的那幾首：請後端讀影片標題，再拿標題找歌 */
 async function fetchTitles(){
-  const need=P.d.items.filter(it=>it.yt&&(it.needTitle||!it.ytTitle));if(!need.length)return;
-  let m={};try{m=await run('ytTitles',need.map(it=>it.yt))||{};}catch(e){}
+  const need=P.d.items.filter(it=>it.yt&&(it.needTitle||!it.ytTitle||(it.yts||[]).some(id=>!(it.ytT||{})[id])));if(!need.length)return;
+  const ids=[];need.forEach(it=>[it.yt,...(it.yts||[])].forEach(id=>{if(!ids.includes(id))ids.push(id);}));
+  let m={};try{m=await run('ytTitles',ids)||{};}catch(e){}
+  need.forEach(it=>(it.yts||[]).forEach(id=>{if(m[id])(it.ytT=it.ytT||{})[id]=m[id];}));
   need.forEach(it=>{const t=m[it.yt];
     if(it.needTitle){it.wasLink=1;if(t)itemFromTitle(it,t,SONGS);else{it.needTitle=false;}}
     else if(t)it.ytTitle=t;});
@@ -470,6 +482,10 @@ async function create(){
   P.busy=true;render();
   try{
     const r=await run('createFromDraft',{target:D.target,date:D.date,type:D.type,team:D.team,items});
+    /* 同一首歌的其他影片（例如中文版）也存成參考影片 */
+    for(let i=0;i<D.items.length;i++){const it=D.items[i],a=r.added&&r.added[i];if(!a||!a.songId||!(it.yts||[]).length)continue;
+      const have=((SONG[a.songId]||{}).v||[]).map(v=>ytIds(v.u)[0]);
+      for(const id of it.yts){if(have.includes(id))continue;try{await run('addRow','參考影片',{歌曲ID:a.songId,標題:((it.ytT||{})[id]||'參考影片').slice(0,120),連結:ytUrl(id)});}catch(_){}}}
     P.result={id:r.id,added:r.added,date:tg?tg.date:D.date,type:tg?tg.type:D.type,team:tg?tg.team:D.team};
     P.d=newDraft();saveDraft();
     loadData().catch(()=>{});
