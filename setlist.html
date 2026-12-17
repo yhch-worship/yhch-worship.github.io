@@ -148,7 +148,7 @@ select.ci.tg{width:auto;max-width:64px;padding:1px 4px;-webkit-appearance:none;a
 .etl .in{font-size:12px;color:#92400E;gap:10px}
 .etl .ei{width:420px;max-width:60vw;background:#fff;border-color:#F3E3B5}
 @media (max-width:560px){.ett{--c0:86px}.etw{margin:0;border-radius:0;border-left:0;border-right:0}}
-/* 樂譜並排：平板以上（直放也算）左右兩欄、手機用切換鈕；樂譜區的高度由 fitChart() 依實際螢幕算，字級放大也不會超出畫面 */
+/* 樂譜並排：平板橫放、電腦左右兩欄；直放、手機用「曲序／樂譜」切換鈕；樂譜區的高度由 fitChart() 依實際螢幕算，字級放大也不會超出畫面 */
 .cvsw{display:none}
 .sr{display:none;flex-direction:column;background:var(--dk2);border:1px solid var(--dkline);border-radius:12px;overflow:hidden}
 .crh{display:flex;align-items:center;gap:6px;padding:8px;flex-wrap:wrap;border-bottom:1px solid var(--dkline)}
@@ -163,12 +163,12 @@ select.ci.tg{width:auto;max-width:64px;padding:1px 4px;-webkit-appearance:none;a
 .cimg img+img{border-top:6px solid #D5DBE1}
 .cpg{font-size:12px;color:var(--dksub);padding:0 4px;white-space:nowrap}
 .cimg iframe{height:100%}
-@media (min-width:700px){
+@media (min-width:900px){
  .wrap:has(.sgrid.open){max-width:1500px}
  .sgrid.open{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px;align-items:start}
  .sgrid.open .sr{display:flex;position:sticky;top:68px;height:calc(100vh - 148px);margin:14px 14px 0 0}
 }
-@media (max-width:699px){
+@media (max-width:899px){
  .cvsw{display:flex;gap:6px;position:sticky;top:60px;z-index:4;background:var(--dk);padding:8px 14px}
  .cvsw button{flex:1;height:38px;border-radius:19px;border:1px solid var(--dkline);background:transparent;color:var(--dkink);font-weight:700}
  .cvsw button.on{background:var(--gold);border-color:var(--gold);color:var(--dk)}
