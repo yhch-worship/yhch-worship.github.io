@@ -376,7 +376,8 @@ function viewDraft(){
   if(P.result){const r=P.result;return stepBar(3)+`<div class="sec"><div class="card ok"><b>已寫進資料庫：${esc(fmtDate(r.date))} ${esc(r.type||'')}${r.team?'・'+esc(teamTxt(r.team)):''}</b>
     <div class="muted" style="margin-top:6px">${r.added.map(a=>esc(a.name)+'（'+esc(a.key||'?')+(a.copiedFrom?'，套用 '+esc(a.copiedFrom.slice(1,9))+' 的編排':'')+'）').join('、')}</div>
     <div class="muted" style="margin-top:6px">聚會狀態是「草稿」，大家可以在敬拜網站繼續改段落和提醒。</div>
-    <div class="row wr" style="margin-top:10px"><a class="btn p" style="line-height:40px;text-decoration:none" href="${esc(svcUrl(r.id))}">打開這場聚會 →</a><button class="btn" data-act="closeResult">再排一場</button></div></div></div>`;}
+    <div class="row wr" style="margin-top:10px"><a class="btn p" style="line-height:40px;text-decoration:none" href="${esc(svcUrl(r.id))}">打開這場聚會 →</a><button class="btn" data-act="closeResult">再排一場</button></div>
+    ${r.isNew?`<div style="margin-top:14px"><button class="btn" style="border:0;background:none;color:#B42318;text-decoration:underline;padding:0" data-act="undoCreate" ${P.busy?'disabled':''}>寫錯了？刪掉這場，回去改</button></div>`:''}</div></div>`;}
   if(D.step!=='review')return stepBar(1)+viewPaste();
   return stepBar(2)+viewReview();
 }
@@ -539,6 +540,11 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
     if(f==='add')addNew(v);else{const it=itemOf(f);if(it){it.name=v;it.songId='';it.isNew=true;it.cands=bestMatches(v,SONGS,3).map(x=>x.s.id);}}
     saveDraft();render();break;}
   case 'clear':if(P.d.items.length&&!confirm('清空整份草稿？'))break;P.d=newDraft();saveDraft();render();break;
+  case 'undoCreate':{const r=P.result;if(!r||!r.isNew)break;
+    if(!confirm('刪掉剛剛建立的「'+fmtDate(r.date)+' '+(r.type||'')+'」？\n這場的歌、段落、提醒會一起刪掉，你貼的歌單會留著讓你改。'))break;
+    P.busy=true;render();
+    try{await run('deleteService',r.id);P.d=Object.assign(r.draft,{step:'review'});P.result=null;saveDraft();toast('已刪掉，可以改了再寫一次');loadData().catch(()=>{});}catch(_){}
+    P.busy=false;render();window.scrollTo(0,0);break;}
   case 'closeResult':P.result=null;P.d.step='paste';saveDraft();render();window.scrollTo(0,0);break;
   case 'create':create();break;
   case 'sug':{const f=b.closest('.sugs').dataset.for,s=SONG[ds.id];if(!s)break;
@@ -572,7 +578,7 @@ async function create(){
     for(let i=0;i<D.items.length;i++){const it=D.items[i],a=r.added&&r.added[i];if(!a||!a.songId||!(it.yts||[]).length)continue;
       const have=((SONG[a.songId]||{}).v||[]).map(v=>ytIds(v.u)[0]);
       for(const id of it.yts){if(have.includes(id))continue;try{await run('addRow','參考影片',{歌曲ID:a.songId,標題:((it.ytT||{})[id]||'參考影片').slice(0,120),連結:ytUrl(id)});}catch(_){}}}
-    P.result={id:r.id,added:r.added,date:tg?tg.date:D.date,type:tg?tg.type:D.type,team:tg?tg.team:D.team};
+    P.result={id:r.id,isNew:!tg,draft:JSON.parse(JSON.stringify(D)),added:r.added,date:tg?tg.date:D.date,type:tg?tg.type:D.type,team:tg?tg.team:D.team};
     P.d=newDraft();saveDraft();
     loadData().catch(()=>{});
   }catch(_){}finally{P.busy=false;render();window.scrollTo(0,0);}
