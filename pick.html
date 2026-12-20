@@ -134,6 +134,18 @@ details.src summary{cursor:pointer;color:var(--sub)}
 .hx{padding:0 2px 12px}
 .links{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .links a{flex:1 1 140px}
+/* 12/21 曲序草稿順手版 */
+.dk .kb{cursor:pointer}
+.kpk{padding:0 12px 12px 52px}
+.kpk .chips{gap:6px}
+.kpk .chip{min-width:44px;height:38px;padding:0 10px}
+.kpk .lab{font-size:12px;color:var(--sub);margin:2px 0 6px}
+.num[data-drag]{touch-action:none;cursor:grab;position:relative;user-select:none;-webkit-user-select:none;padding:0 6px;margin-left:-6px;box-sizing:content-box}
+.num[data-drag]::after{content:"⋮⋮";position:absolute;left:-14px;font-size:10px;letter-spacing:-2px;color:#B6B6B0}
+.drow.dragging{opacity:.85;box-shadow:0 8px 24px rgba(0,0,0,.15);position:relative;z-index:3}
+.drow.ins-top{box-shadow:0 -3px 0 var(--pri,#0F7C73)}
+.drow.ins-bot{box-shadow:0 3px 0 var(--pri,#0F7C73)}
+body.hasdock .toast{bottom:96px}
 @media(min-width:760px){.sg>div:first-child{order:2}}
 .sg .h2+.card,.sg .h2+#hist{margin-top:0}
 </style>
@@ -339,6 +351,7 @@ function render(){
   else h+=viewDraft();
   if(P.data)h+=`<div class="foot">共 ${SONGS.length} 首歌・${P.data.services.length} 場聚會｜資料時間 ${esc(P.data.at)}</div>`;
   app.innerHTML=h+'</div>';
+  document.body.classList.toggle('hasdock',!!$('.dock'));
 }
 function renderRes(){const r=$('#res');if(r)r.innerHTML=viewRes();else render();}
 
@@ -476,9 +489,13 @@ function rowHtml(it,i){
   if(nu)meta.push(`<span class="badge w">${nu.dd<0?(-nu.dd)+' 天前':nu.dd>0?nu.dd+' 天後':'同一天'}${esc(teamTxt(nu.sv.team)||nu.sv.type)}也唱</span>`);
   if(dup)meta.push('<span class="badge r">重複</span>');
   const keyTxt=it.key||(s&&s.lastKey?s.lastKey:'');
-  let h=`<div class="drow ${ok?'':'q'} ${open?'open':''}"><div class="dh" data-act="exp" data-u="${it.uid}"><div class="num ${ok?'':'q'}">${i+1}</div>
+  let h=`<div class="drow ${ok?'':'q'} ${open?'open':''}"><div class="dh" data-act="exp" data-u="${it.uid}"><div class="num ${ok?'':'q'}" data-drag="${it.uid}" title="按住拖曳排順序">${i+1}</div>
     <div class="grow"><div class="dn">${esc(name)}${alt?`<small>${esc(alt.trim())}</small>`:''}</div>${meta.length?`<div class="dm">${meta.join('<span class="dot">・</span>')}</div>`:''}</div>
-    <div class="dk"><span class="kb ${it.key?'':'g'}">${esc(keyTxt||'調?')}</span>${it.tempo?`<span class="muted">♩${esc(it.tempo)}</span>`:''}</div></div>`;
+    <div class="dk"><span class="kb ${it.key?'':'g'}" data-act="kp" data-u="${it.uid}">${esc(keyTxt||'調?')}</span>${it.tempo?`<span class="muted">♩${esc(it.tempo)}</span>`:''}</div></div>`;
+  if(P.kp===it.uid){const pref=s?s.keys.slice(0,4):[],all=['C','D','E','F','G','A','B','Db','Eb','Ab','Bb','F#'];
+    const chip=k=>`<button class="chip ${baseKey(it.key)===k&&!/-/.test(it.key)?'on':''}" data-act="setk" data-u="${it.uid}" data-k="${esc(k)}">${esc(k)}</button>`;
+    h+=`<div class="kpk">${pref.length?`<div class="lab">常用</div><div class="chips">${pref.map(chip).join('')}</div><div class="lab" style="margin-top:8px">全部</div>`:''}<div class="chips">${all.filter(k=>!pref.includes(k)).map(chip).join('')}</div>
+      <div class="muted" style="font-size:12px;margin-top:6px">要轉調（例如 F-G）請點這首展開，在「調」的框打字。</div></div>`;}
   if(!s&&it.isNew&&it.alt&&!open){const cs=(it.cands||[]).map(id=>SONG[id]).filter(Boolean);
     if(cs.length)h+=`<div class="dfix"><div class="chips" style="gap:6px;align-items:center"><span class="muted">可能是組曲，先當新歌。不是新歌？</span>${cs.map(c=>`<button class="chip s" data-act="pick" data-u="${it.uid}" data-id="${esc(c.id)}">${esc(c.name)}</button>`).join('')}</div></div>`;}
   /* 自動對到的歌名和原文不一樣（打錯字或寫法不同）：讓人一鍵改成新歌 */
@@ -569,6 +586,8 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
   case 'blank':P.d.step='review';saveDraft();render();window.scrollTo(0,0);setTimeout(()=>{const a=$('#addName');if(a)a.focus();},50);break;
   case 'exp':if(e.target.closest('a,input,button:not([data-act="exp"])'))break;P.open[ds.u]=!P.open[ds.u];render();break;
   case 'editHd':P.editHd=!P.editHd;render();break;
+  case 'kp':P.kp=P.kp===ds.u?null:ds.u;render();break;
+  case 'setk':{const it=itemOf(ds.u);if(it){it.key=ds.k;saveDraft();}P.kp=null;render();break;}
   case 'srcT':P.srcOpen=!P.srcOpen;break;
   case 'parse':{const txt=($('#paste')||{}).value||'';if(!txt.trim()){toast('先貼上歌單',true);break;}
     if(P.d.items.length&&!confirm('用這段文字重新整理？目前草稿裡的 '+P.d.items.length+' 首會被取代。'))break;
@@ -580,11 +599,11 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
   case 'mv':{const L=P.d.items,i=L.findIndex(x=>x.uid===ds.u),j=i+ +ds.dir;if(i<0||j<0||j>=L.length)break;[L[i],L[j]]=[L[j],L[i]];saveDraft();render();break;}
   case 'rm':P.d.items=P.d.items.filter(x=>x.uid!==ds.u);saveDraft();render();break;
   case 'add':{const v=($('#addName')||{}).value||'';if(!v.trim())break;const s=findByName(v);
-    if(s)addSong(s,'');else{addNew(v);toast('〈'+v.trim()+'〉歌庫沒有，先當成新歌');}render();break;}
+    if(s)addSong(s,'');else{addNew(v);toast('〈'+v.trim()+'〉歌庫沒有，先當成新歌');}render();keepAdd();break;}
   case 'newFromQ':{const v=P.q.trim();if(!v)break;if(P.d.items.some(x=>x.isNew&&norm(x.name)===norm(v))){toast('草稿裡已經有了');break;}addNew(v);toast('已把〈'+v+'〉當新歌加進草稿（第 '+P.d.items.length+' 首）');render();break;}
   case 'sugNew':{const f=b.closest('.sugs').dataset.for,v=ds.name;if(!v)break;
     if(f==='add')addNew(v);else{const it=itemOf(f);if(it){it.name=v;it.songId='';it.isNew=true;it.cands=bestMatches(v,SONGS,3).map(x=>x.s.id);}}
-    saveDraft();render();break;}
+    saveDraft();render();if(f==='add')keepAdd();break;}
   case 'clear':if(P.d.items.length&&!confirm('清空整份草稿？'))break;P.d=newDraft();saveDraft();render();break;
   case 'undoCreate':{const r=P.result;if(!r||!r.isNew)break;
     if(!confirm('刪掉剛剛建立的「'+fmtDate(r.date)+' '+(r.type||'')+'」？\n這場的歌、段落、提醒會一起刪掉，你貼的歌單會留著讓你改。'))break;
@@ -595,7 +614,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
   case 'create':create();break;
   case 'sug':{const f=b.closest('.sugs').dataset.for,s=SONG[ds.id];if(!s)break;
     if(f==='add')addSong(s,'');else{const it=itemOf(f);if(it){it.songId=s.id;it.name=s.name;it.isNew=false;}}
-    saveDraft();render();break;}
+    saveDraft();render();if(f==='add')keepAdd();break;}
   }
 });
 function applyParsed(r,txt){
@@ -630,6 +649,31 @@ async function create(){
   }catch(_){}finally{P.busy=false;render();window.scrollTo(0,0);}
 }
 
+/* 加完一首，游標留在「再加一首」框裡，可以接著打下一首（手機鍵盤不會收起來） */
+function keepAdd(){const a=$('#addName');if(a){a.focus({preventScroll:true});a.scrollIntoView({block:'center'});}}
+/* 按住號碼圈上下拖，直接排順序 */
+(function(){let drag=null,justDragged=false;
+  document.addEventListener('pointerdown',e=>{const h=e.target.closest('[data-drag]');if(!h)return;
+    const row=h.closest('.drow');e.preventDefault();
+    drag={u:h.dataset.drag,row,y0:e.clientY,moved:false,rows:[...document.querySelectorAll('.drow')],to:-1};
+    try{h.setPointerCapture(e.pointerId);}catch(_){}});
+  document.addEventListener('pointermove',e=>{if(!drag)return;const dy=e.clientY-drag.y0;
+    if(!drag.moved&&Math.abs(dy)<6)return;drag.moved=true;drag.row.classList.add('dragging');drag.row.style.transform=`translateY(${dy}px)`;
+    const from=drag.rows.indexOf(drag.row);let to=from;
+    drag.rows.forEach((r,i)=>{r.classList.remove('ins-top','ins-bot');if(r===drag.row)return;const b=r.getBoundingClientRect(),mid=b.top+b.height/2;
+      if(i<from&&e.clientY<mid)to=Math.min(to,i);if(i>from&&e.clientY>mid)to=Math.max(to,i);});
+    drag.to=to;if(to!==from)drag.rows[to].classList.add(to<from?'ins-top':'ins-bot');
+    const vh=window.innerHeight;if(e.clientY<80)window.scrollBy(0,-12);else if(e.clientY>vh-110)window.scrollBy(0,12);});
+  const end=()=>{if(!drag)return;const d=drag;drag=null;
+    if(!d.moved){return;}
+    justDragged=true;setTimeout(()=>justDragged=false,350);
+    const L=P.d.items,from=L.findIndex(x=>x.uid===d.u);
+    if(d.to>=0&&d.to!==from&&from>=0){const [it]=L.splice(from,1);L.splice(d.to,0,it);saveDraft();}
+    render();};
+  document.addEventListener('pointerup',end);document.addEventListener('pointercancel',end);
+  /* 拖完不要順便展開那一首 */
+  document.addEventListener('click',e=>{if(justDragged){e.stopPropagation();e.preventDefault();justDragged=false;}},true);
+})();
 /* 打開一首歌：記一筆瀏覽紀錄，手機按返回會回到剛剛的列表（捲動位置也回來） */
 function openSong(id){
   if(!P.song)P.qList=P.q;
