@@ -208,3 +208,9 @@ body .badge.k{border-color:var(--pri);color:var(--pri)!important}
 .tools .tool{border-top:0!important;border-bottom:3px solid var(--c1)!important}
 .tools .tool:nth-child(2){border-bottom-color:var(--c2)!important}
 .tools .tool:nth-child(3){border-bottom-color:var(--c3)!important}
+/* 下方短色條，置中 */
+.tools .tool{border-bottom:0!important}
+.tools .tool::after{content:"";display:block;position:absolute;left:50%;bottom:0;width:40%;height:3px;margin:0;padding:0;transform:translateX(-50%);background:var(--c1);transition:width .15s}
+.tools .tool:nth-child(2)::after{background:var(--c2)}
+.tools .tool:nth-child(3)::after{background:var(--c3)}
+.tools .tool:hover::after,.tools .tool:active::after{width:60%}
