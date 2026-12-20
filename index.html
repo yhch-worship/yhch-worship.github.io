@@ -78,7 +78,7 @@ document.getElementById('tools').innerHTML=TOOLS.map(t=>t.soon
 /* 接下來的聚會：先用瀏覽器裡曲序頁存的副本，背景再拿最新的 */
 function showUp(list){
   const t=today(),up=(list||[]).filter(s=>s.date>=t).sort((a,b)=>a.date<b.date?-1:1).slice(0,3);
-  document.getElementById('up').innerHTML=up.map((s,i)=>`<a class="card${i===0?' nx':''}" href="${esc(pageUrl('setlist','&s='+encodeURIComponent(s.id)))}">${i===0?'<div class="nxl">下一場</div>':''}<div class="row"><span class="d">${esc(fmtDate(s.date))}</span><span class="badge">${esc(s.type)}${s.team&&s.team!=='OPEN'?'・'+esc(s.team)+' 團':''}</span>${s.status==='草稿'?'<span class="badge w">草稿</span>':''}<span class="grow"></span><span class="chev" aria-hidden="true">›</span></div><div class="muted" style="margin-top:6px">${(s.songs||[]).map(esc).join('、')||'還沒有歌'}</div></a>`).join('')
+  document.getElementById('up').innerHTML=up.map((s,i)=>`<a class="card${i===0?' nx':''}" href="${esc(pageUrl('setlist','&s='+encodeURIComponent(s.id)))}">${i===0?'<div class="nxl">下一場</div>':''}<div class="row"><span class="d">${esc(fmtDate(s.date))}</span><span class="badge">${esc(s.type)}${(s.team&&s.team!=='OPEN'?'・'+esc(s.team)+(/^[ABCD]$/.test(s.team)?' 團':''):'')}</span>${s.status==='草稿'?'<span class="badge w">草稿</span>':''}<span class="grow"></span><span class="chev" aria-hidden="true">›</span></div><div class="muted" style="margin-top:6px">${(s.songs||[]).map(esc).join('、')||'還沒有歌'}</div></a>`).join('')
     ||'<div class="muted">還沒有排定的聚會</div>';
 }
 try{const v=localStorage.getItem('yh|list');if(v)showUp(JSON.parse(v));}catch(e){}
