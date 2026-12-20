@@ -198,3 +198,9 @@ body .badge.k{border-color:var(--pri);color:var(--pri)!important}
 .tools .tool .chev{position:absolute;right:8px;top:50%;margin-top:-16px;padding:0}
 .tool:hover .chev,.tool:active .chev{transform:translateX(2px)}
 @media(min-width:720px){.tools .tool .chev{right:14px}}
+/* 對稱：色條放上面，名字和 › 一起置中 */
+.tools .tool{border-left:0!important;border-top:3px solid var(--c1);gap:6px;padding:18px 8px!important}
+.tools .tool:nth-child(2){border-top-color:var(--c2)}
+.tools .tool:nth-child(3){border-top-color:var(--c3)}
+.tools .tool .grow{flex:0 0 auto;width:auto}
+.tools .tool .chev{position:static;margin:0;font-size:24px}
