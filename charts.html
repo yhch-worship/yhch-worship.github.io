@@ -239,7 +239,11 @@ function dlUrl(c){
   const pg=pagesOf(c);if(pg.length)return 'https://lh3.googleusercontent.com/d/'+pg[0]+'=w2000';
   return '';
 }
-function openUrl(c){const u=safeUrl(c.url);if(u!=='#')return u;const pg=pagesOf(c);return pg.length?'https://lh3.googleusercontent.com/d/'+pg[0]+'=w2000':'#';}
+/* 開新分頁看原檔（雲端硬碟一律開預覽頁，不會直接下載；要下載在那頁自己按） */
+function openUrl(c){const u=safeUrl(c.url),id=driveId(u);
+  if(id&&/docs\.google\.com\/(document|presentation|spreadsheets)\//.test(u))return u;
+  if(id)return 'https://drive.google.com/file/d/'+id+'/view';
+  if(u!=='#')return u;const pg=pagesOf(c);return pg.length?'https://lh3.googleusercontent.com/d/'+pg[0]+'=w2000':'#';}
 
 /* ---------- 畫面 ---------- */
 const SHOW=30;
