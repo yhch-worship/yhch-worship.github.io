@@ -204,3 +204,7 @@ body .badge.k{border-color:var(--pri);color:var(--pri)!important}
 .tools .tool:nth-child(3){border-top-color:var(--c3)}
 .tools .tool .grow{flex:0 0 auto;width:auto}
 .tools .tool .chev{position:static;margin:0;font-size:24px}
+/* 色條放下方 */
+.tools .tool{border-top:0!important;border-bottom:3px solid var(--c1)!important}
+.tools .tool:nth-child(2){border-bottom-color:var(--c2)!important}
+.tools .tool:nth-child(3){border-bottom-color:var(--c3)!important}
