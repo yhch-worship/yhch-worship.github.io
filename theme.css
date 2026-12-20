@@ -187,3 +187,9 @@ body .badge.k{border-color:var(--pri);color:var(--pri)!important}
 #up .card{transition:background .15s}
 #up .card:hover,#up .card:active{background:rgba(255,255,255,.7)}
 #up .chev{font-size:26px;color:var(--ink)}
+/* 只留名字：手機也三張並排一列 */
+.tools{grid-template-columns:repeat(3,1fr)!important;gap:8px!important}
+.tools .tool{padding:16px 8px 16px 14px}
+.tool .nm{font-size:22px;white-space:nowrap}
+.chev{padding-left:4px}
+@media(min-width:720px){.tools{gap:12px!important}.tools .tool{padding:20px 14px 20px 18px}.tool .nm{font-size:24px}}
