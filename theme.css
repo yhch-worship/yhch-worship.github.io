@@ -193,3 +193,8 @@ body .badge.k{border-color:var(--pri);color:var(--pri)!important}
 .tool .nm{font-size:22px;white-space:nowrap}
 .chev{padding-left:4px}
 @media(min-width:720px){.tools{gap:12px!important}.tools .tool{padding:20px 14px 20px 18px}.tool .nm{font-size:24px}}
+/* 名字置中，› 固定在右邊 */
+.tools .tool{position:relative;justify-content:center;text-align:center;padding-left:18px!important;padding-right:18px!important}
+.tools .tool .chev{position:absolute;right:8px;top:50%;margin-top:-16px;padding:0}
+.tool:hover .chev,.tool:active .chev{transform:translateX(2px)}
+@media(min-width:720px){.tools .tool .chev{right:14px}}
