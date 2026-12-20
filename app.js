@@ -196,23 +196,24 @@
       }, function (e) { err.textContent = e.message.replace(/^.*?：/, function (m) { return /NEED_KEY|TOO_MANY/.test(m) ? '' : m; }); btn.disabled = false; btn.textContent = '送出申請'; });
     });
   }
-  /* 超過裝置上限：直接在這台選一台舊的暫停，改用這台（用個人連結的代碼證明是本人） */
+  /* 超過裝置上限：直接在這台選一台舊的移掉，改用這台（用個人連結的代碼證明是本人；移掉時後端會寄信提醒本人） */
   function bindSwap() {
     var box = document.getElementById('yhSwap'); if (!box || !pairCode) return;
     var btn = 'min-height:44px;padding:0 14px;border:1px solid #0F7C73;border-radius:0;background:#0F7C73;color:#fff;font-size:15px;font-family:inherit;cursor:pointer;white-space:nowrap';
     post({ name: 'keyDevices', args: [pairCode] }).then(function (list) {
-      box.innerHTML = '<div style="font-size:14px;color:#5C5953;letter-spacing:.2em;padding-bottom:10px;border-bottom:1px solid #1A1A1A">選一台先暫停，改用現在這台</div>' +
+      box.innerHTML = '<div style="font-size:14px;color:#5C5953;letter-spacing:.2em;padding-bottom:10px;border-bottom:1px solid #1A1A1A">選一台舊的移掉，改用現在這台</div>' +
         list.map(function (d) {
-          return '<div style="display:flex;align-items:center;gap:10px;padding:14px 2px;border-bottom:1px solid #D9D6CF"><div style="flex:1"><div>' + e_(d.label) + '</div><div style="font-size:14px;color:#5C5953">最後使用 ' + e_(d.last) + '</div></div><button data-swap="' + e_(d.id) + '" style="' + btn + '">暫停這台</button></div>';
+          return '<div style="display:flex;align-items:center;gap:10px;padding:14px 2px;border-bottom:1px solid #D9D6CF"><div style="flex:1"><div>' + e_(d.label) + '</div><div style="font-size:14px;color:#5C5953">最後使用 ' + e_(d.last) + '</div></div><button data-swap="' + e_(d.id) + '" style="' + btn + '">移掉這台</button></div>';
         }).join('') +
-        '<div style="font-size:14px;color:#5C5953;margin-top:12px">暫停的裝置之後可以在「我的裝置」按「啟用」，或在那台再點一次個人連結，就能再用。</div><div id="yhSwapErr" style="color:#B3261E;font-size:15px;margin-top:10px"></div>';
+        '<div style="font-size:14px;color:#5C5953;margin-top:12px">移掉的裝置就不能再用了；那台之後要用，要再點一次個人連結（會再佔一台）。移掉時會寄信通知你。</div><div id="yhSwapErr" style="color:#B3261E;font-size:15px;margin-top:10px"></div>';
       box.addEventListener('click', function (ev) {
         var b = ev.target.closest('button[data-swap]'); if (!b) return;
+        if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = '確定移掉'; b.style.background = '#B3261E'; b.style.borderColor = '#B3261E'; document.getElementById('yhSwapErr').textContent = '「' + b.parentNode.firstChild.firstChild.textContent + '」移掉後會馬上不能用。確定的話再按一次「確定移掉」。'; return; }
         b.disabled = true; b.textContent = '處理中…';
         post({ name: 'pair', args: [pairCode, devLabel(), '', b.dataset.swap, LS.get('yh|t')] }).then(function (d) {
           LS.set('yh|t', d.t); LS.del('yh|k'); if (d.name) LS.set('yh|name', d.name);
           location.replace(location.pathname);
-        }, function (e) { b.disabled = false; b.textContent = '暫停這台'; document.getElementById('yhSwapErr').textContent = e.message.replace(/^.*?：/, ''); });
+        }, function (e) { b.disabled = false; b.textContent = '確定移掉'; document.getElementById('yhSwapErr').textContent = e.message.replace(/^.*?：/, ''); });
       });
     }, function () {});
   }
