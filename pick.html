@@ -472,7 +472,7 @@ function viewReview(){
     h+=`<div class="sec"><details class="src"${P.srcOpen?' open':''}><summary data-act="srcT">原文對照：每一行被當成什麼</summary>${D.lines.map(l=>`<div class="sl2 ${l.r}"><i>${l.r==='song'?l.n:RL[l.r]}</i><span>${esc(l.r==='link'?l.t.replace(/^https?:\/\/(www\.)?/,'').replace(/\?si=\S*/,''):l.t)}</span></div>`).join('')}</details></div>`;}
   h+=`<div class="sec" style="text-align:center"><button class="btn" style="border:0;background:none;color:var(--sub);text-decoration:underline" data-act="clear">清空草稿</button></div>`;
   // 底部
-  h+=`<div class="dock"><div class="in"><button class="btn" data-act="step" data-v="paste" ${P.busy?'disabled':''}>← 改原文</button><button class="btn p grow" data-act="create" ${P.busy||!D.items.length?'disabled':''}>${P.busy?'寫入中…（每首約 2–3 秒）':bad?`還有 ${bad} 首要確認`:(tg?'加到這場聚會':'寫進資料庫')+`（${D.items.length} 首）`}</button></div></div>`;
+  h+=`<div class="dock"><div class="in"><button class="btn" data-act="step" data-v="paste" ${P.busy?'disabled':''}>← 上一步</button><button class="btn p grow" data-act="create" ${P.busy||!D.items.length?'disabled':''}>${P.busy?'寫入中…（每首約 2–3 秒）':bad?`還有 ${bad} 首要確認`:(tg?'加到這場聚會':'寫進資料庫')+`（${D.items.length} 首）`}</button></div></div>`;
   return h;
 }
 function rowHtml(it,i){
@@ -480,13 +480,12 @@ function rowHtml(it,i){
   const vids=it.yt?[it.yt,...(it.yts||[])]:[];
   const name=s?s.name:(it.name||(it.needTitle?'YouTube 影片':'（還不知道歌名）'));
   const alt=it.raw&&s?(it.raw.match(/^[^\/／]*?([A-Za-z][A-Za-z '’]+)\s*[\/／]/)||[])[1]:'';
-  const nu=s&&nearUse(s,D.date,D.target),dup=s&&D.items.findIndex(x=>x.songId===it.songId)!==i;
+  const dup=s&&D.items.findIndex(x=>x.songId===it.songId)!==i;
   const meta=[];
   if(!s&&it.isNew&&it.name)meta.push('<span class="badge g">新歌</span>');
   if(it.needTitle)meta.push('正在讀影片標題…');
   if(vids.length)meta.push(`<span class="ytc">▶ ${vids.length} 支影片</span>`);
   (it.notes||[]).forEach(n=>meta.push(esc(n)));
-  if(nu)meta.push(`<span class="badge w">${nu.dd<0?(-nu.dd)+' 天前':nu.dd>0?nu.dd+' 天後':'同一天'}${esc(teamTxt(nu.sv.team)||nu.sv.type)}也唱</span>`);
   if(dup)meta.push('<span class="badge r">重複</span>');
   const keyTxt=it.key||(s&&s.lastKey?s.lastKey:'');
   let h=`<div class="drow ${ok?'':'q'} ${open?'open':''}"><div class="dh" data-act="exp" data-u="${it.uid}"><div class="num ${ok?'':'q'}" data-drag="${it.uid}" title="按住拖曳排順序">${i+1}</div>
@@ -508,8 +507,8 @@ function rowHtml(it,i){
   if(open){
     h+=`<div class="dx">`;
     if(s)h+=`<div class="muted">${s.count?`用過 ${s.count} 次・上次 ${esc(s.last||s.next)} ${esc(s.lastKey)} 調${s.lastTempo?'・♩'+s.lastTempo:''}`:'歌庫裡有，但還沒在聚會唱過'}　<a href="#" data-act="song" data-id="${esc(s.id)}">看歌曲</a></div>`;
-    h+=`<div class="row wr" style="margin-top:8px"><label class="row" style="font-size:14px">調 <input class="f" data-di="key" data-u="${it.uid}" value="${esc(it.key)}" placeholder="${esc(s&&s.lastKey?s.lastKey:'調')}" style="width:76px"></label>
-      ${s?`<label class="row grow" style="font-size:13px"><input type="checkbox" data-di="copy" data-u="${it.uid}" ${it.copy?'checked':''}> 套用上次的編排（和弦自動轉調）</label>`:''}</div>`;
+    h+=`<div class="row wr" style="margin-top:8px"><label class="row" style="font-size:14px">調 <input class="f" data-di="key" data-u="${it.uid}" value="${esc(it.key)}" placeholder="${esc(s&&s.lastKey?s.lastKey:'調')}" style="width:76px"></label><label class="row" style="font-size:14px">速度 <input class="f" data-di="tempo" data-u="${it.uid}" value="${esc(it.tempo||'')}" placeholder="${esc(s&&s.lastTempo?s.lastTempo:'♩')}" inputmode="numeric" style="width:70px"></label>
+      ${s?`<label class="row" style="font-size:13px;flex-basis:100%"><input type="checkbox" data-di="copy" data-u="${it.uid}" ${it.copy?'checked':''}> 套用上次的編排（和弦自動轉調）</label>`:''}</div>`;
     vids.forEach((id,k)=>{const t=k?(it.ytT||{})[id]:it.ytTitle;
       h+=`<div class="ytl"><span>▶</span><a class="grow" href="${esc(ytUrl(id))}" target="_blank" rel="noopener">${esc(t||'YouTube 影片')}</a><span class="muted">${s&&(s.v||[]).some(v=>ytIds(v.u)[0]===id)?'歌庫已有':'會存成參考影片'}</span></div>`;});
     if(!s&&it.isNew){const cs=(it.cands||[]).map(id=>SONG[id]).filter(Boolean);
@@ -635,7 +634,7 @@ async function create(){
   const tg=D.target&&P.data.services.find(s=>s.id===D.target);
   const where=tg?`${fmtDate(tg.date)} ${tg.type}${tg.team?'・'+teamTxt(tg.team):''}（已經有的那場）`:`${fmtDate(D.date)} ${D.type}${D.team?'・'+teamTxt(D.team):''}（新建）`;
   if(!confirm(`要把 ${D.items.length} 首歌寫進 ${where} 嗎？`))return;
-  const items=D.items.map(it=>{const s=SONG[it.songId];return {songId:s?s.id:'',name:s?s.name:it.name,key:it.key||(s?s.lastKey:''),copy:!!(s&&it.copy),video:it.yt?ytUrl(it.yt):'',videoTitle:it.ytTitle||''};});
+  const items=D.items.map(it=>{const s=SONG[it.songId];return {songId:s?s.id:'',name:s?s.name:it.name,key:it.key||(s?s.lastKey:''),copy:!!(s&&it.copy),video:it.yt?ytUrl(it.yt):'',videoTitle:it.ytTitle||'',tempo:it.tempo||''};});
   P.busy=true;render();
   try{
     const r=await run('createFromDraft',{target:D.target,date:D.date,type:D.type,team:D.team,items});
@@ -643,6 +642,10 @@ async function create(){
     for(let i=0;i<D.items.length;i++){const it=D.items[i],a=r.added&&r.added[i];if(!a||!a.songId||!(it.yts||[]).length)continue;
       const have=((SONG[a.songId]||{}).v||[]).map(v=>ytIds(v.u)[0]);
       for(const id of it.yts){if(have.includes(id))continue;try{await run('addRow','參考影片',{歌曲ID:a.songId,標題:((it.ytT||{})[id]||'參考影片').slice(0,120),連結:ytUrl(id)});}catch(_){}}}
+    /* 速度：寫完後把貼上的速度填進每首的曲序（後端建立時不會帶速度） */
+    if(D.items.some(it=>it.tempo)){try{const sv=await run('getService',r.id),qs=(sv&&sv.items||[]).slice(-D.items.length);
+      await Promise.all(D.items.map((it,i)=>{const q=qs[i]&&qs[i].q;if(!it.tempo||!q||!q.曲序ID||String(q.速度||'')===String(it.tempo))return null;
+        return run('updateField','曲序',q.曲序ID,'速度',String(it.tempo)).catch(()=>{});}));}catch(_){toast('歌已寫入，但速度沒存到，請到曲序頁補',true);}}
     P.result={id:r.id,isNew:!tg,draft:JSON.parse(JSON.stringify(D)),added:r.added,date:tg?tg.date:D.date,type:tg?tg.type:D.type,team:tg?tg.team:D.team};
     P.d=newDraft();saveDraft();
     loadData().catch(()=>{});
