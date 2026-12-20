@@ -168,3 +168,22 @@ body .badge.k{border-color:var(--pri);color:var(--pri)!important}
 #up .d,.nxl,.svc .d{white-space:nowrap}
 .tools{margin-top:22px}
 .nxl{display:block;margin:0 0 4px;font-size:13px;font-weight:500}
+/* ===== 主頁精簡：拿掉「打開」鈕，整張卡就是按鈕，右邊一個 › 提示可以點 ===== */
+.tools{margin-top:6px;grid-template-columns:1fr;gap:10px!important}
+.tools .tool,.tools .tool:first-child{grid-column:auto}
+.tools .tool{flex-direction:row;align-items:center;min-height:0;padding:16px 14px 16px 18px;border:0;border-left:4px solid var(--c1);border-top:0;background:rgba(255,255,255,.55);transition:background .15s}
+.tools .tool:nth-child(2){border-left-color:var(--c2)}
+.tools .tool:nth-child(3){border-left-color:var(--c3)}
+.tool .nm{font-size:22px}
+.tool .ds{margin-top:2px;white-space:normal}
+@media(max-width:559px){.tools .tool:not(:first-child) .ds{display:block}}
+.chev{flex-shrink:0;font-size:30px;line-height:1;font-weight:300;color:var(--sub);padding-left:10px;transition:transform .15s,color .15s}
+.tools .tool .chev{color:var(--c1)}
+.tools .tool:nth-child(2) .chev{color:var(--c2)}
+.tools .tool:nth-child(3) .chev{color:#B07F1F}
+.tool:hover,.tool:active{background:#fff}
+.tool:hover .chev,.tool:active .chev,#up .card:hover .chev{transform:translateX(3px)}
+@media(min-width:720px){.tools{grid-template-columns:repeat(3,1fr)}.tools .tool{padding:18px 10px 18px 16px}}
+#up .card{transition:background .15s}
+#up .card:hover,#up .card:active{background:rgba(255,255,255,.7)}
+#up .chev{font-size:26px;color:var(--ink)}
