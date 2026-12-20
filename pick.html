@@ -111,8 +111,33 @@ details.src summary{cursor:pointer;color:var(--sub)}
 .ytl{display:flex;align-items:center;gap:8px;margin-top:8px;padding:8px 10px;background:#FEF2F2;border-radius:8px;font-size:13px}
 .ytl>span:first-child{color:#DC2626}
 .ytl a{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink)}
+/* 12/20 選歌順手版 */
+.srow{display:flex;align-items:center;gap:10px;border-bottom:1px solid #EEF1F4}
+.srow:last-child{border-bottom:0}
+.srow .sr{flex:1;min-width:0;border:0}
+.lk{font-size:15px;font-weight:700;min-width:44px;text-align:center;color:var(--ink)}
+.add1{width:44px;height:44px;flex-shrink:0;border:1px solid var(--line);background:transparent;font-size:22px;line-height:1;color:var(--ink)}
+.add1.on{border-color:transparent;color:var(--pri,#0F7C73);font-size:18px}
+.sum{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-top:10px}
+.sum .big{font-size:30px;font-weight:700;letter-spacing:.02em}
+.sum .big small{font-size:16px;font-weight:400;color:var(--sub);margin-left:6px}
+.yt{position:relative;display:block;width:100%;padding-top:56.25%;background:#222 center/cover no-repeat;border:0;cursor:pointer}
+.yt::after{content:"▶";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:64px;height:44px;line-height:44px;border-radius:10px;background:rgba(200,0,0,.9);color:#fff;font-size:20px}
+.hrow{border-bottom:1px solid var(--line)}
+.hh{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;background:none;padding:12px 2px;color:inherit}
+.hh .dt{font-weight:700;min-width:92px}
+.hh .ky{font-weight:700;min-width:64px}
+.hh .ar{margin-left:auto;color:var(--sub);transition:transform .15s}
+.hrow.open .ar{transform:rotate(90deg)}
+.hs{font-size:13px;color:var(--sub);padding:0 2px 10px;line-height:1.7}
+.hs b{color:var(--ink)}
+.hx{padding:0 2px 12px}
+.links{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.links a{flex:1 1 140px}
+@media(min-width:760px){.sg>div:first-child{order:2}}
+.sg .h2+.card,.sg .h2+#hist{margin-top:0}
 </style>
-<link rel="stylesheet" href="theme.css?v=20261207d">
+<link rel="stylesheet" href="theme.css?v=20261220a">
 </head>
 <body>
 <div id="app"><div class="loading">載入中…</div></div>
@@ -295,7 +320,14 @@ function index(data){
   /* 草稿裡的歌重新對一次（歌庫可能有新歌） */
   P.d.items.forEach(it=>{if(it.songId&&!SONG[it.songId])it.songId='';});
 }
-function loadData(){return run('pickData').then(d=>{LS.set('data',d);index(d);render();return d;});}
+function loadData(){return run('pickData').then(d=>{
+  const same=P.data&&JSON.stringify(d)===JSON.stringify(P.data);
+  LS.set('data',d);if(same)return d;index(d);softRender();return d;});}
+/* 有人正在輸入（查歌框、貼上框…）時只更新結果，不重畫整頁，鍵盤才不會被收掉 */
+function softRender(){const a=document.activeElement;
+  if(a&&a.matches&&a.matches('input,textarea,select')){if(P.tab==='search'&&$('#res'))renderRes();
+    else a.addEventListener('blur',()=>setTimeout(render,0),{once:true});return;}
+  render();}
 
 /* ================= 畫面 ================= */
 function render(){
@@ -312,21 +344,21 @@ function renderRes(){const r=$('#res');if(r)r.innerHTML=viewRes();else render();
 
 /* ---------- 查歌 ---------- */
 function songLine(s){
-  const info=s.count?`用過 ${s.count} 次・最近 ${esc(s.last||s.next)}${s.keys.length?'・'+s.keys.slice(0,3).map(esc).join('、'):''}`:'還沒唱過';
-  return `<button class="sr" data-act="song" data-id="${esc(s.id)}"><b>${esc(s.name)}</b>${s.alias?` <span class="muted">${esc(s.alias)}</span>`:''}<div class="muted" style="margin-top:2px">${info}</div></button>`;
+  const L=s.h.find(x=>x.sv.date<=today());
+  const info=L?['上次 '+esc(fmtShort(L.sv.date)),esc(teamTxt(L.sv.team)||L.sv.type),L.key?esc(L.key)+' 調':'',L.tempo?'♩'+esc(L.tempo):''].filter(Boolean).join('・'):s.next?`已排 ${esc(fmtShort(s.next))}`:'還沒唱過';
+  const inD=P.d.items.some(it=>it.songId===s.id);
+  return `<div class="srow"><button class="sr" data-act="song" data-id="${esc(s.id)}"><b>${esc(s.name)}</b>${s.alias?` <span class="muted">${esc(s.alias)}</span>`:''}<div class="muted" style="margin-top:2px">${info}</div></button>
+    <button class="add1 ${inD?'on':''}" data-act="toDraft" data-id="${esc(s.id)}" aria-label="加進草稿">${inD?'✓':'＋'}</button></div>`;
 }
+function fmtShort(d){if(!d)return '';const [y,m,dd]=d.split('-');return (y===today().slice(0,4)?'':y+'/')+(+m)+'/'+(+dd);}
 function viewRes(){
   if(P.song)return viewSong(SONG[P.song]);
   const q=P.q.trim();
   if(q){const m=bestMatches(q,SONGS,30),exact=findByName(q);
     return `<div class="sec"><div class="card">${m.map(x=>songLine(x.s)).join('')||`<div class="muted">歌庫裡找不到「${esc(q)}」。</div>`}
       ${exact?'':`<div class="row wr newq"><span class="grow muted">${m.length?'都不是你要的歌？':'這是新歌嗎？'}</span><button class="btn d" data-act="newFromQ">＋ 把〈${esc(q)}〉當新歌加進草稿</button></div>`}</div></div>`;}
-  const t=today(),list=SONGS.slice();
-  const by={count:(a,b)=>b.count-a.count||(a.last<b.last?1:-1),recent:(a,b)=>(b.last||'')>(a.last||'')?1:-1,old:(a,b)=>(a.last||'9')<(b.last||'9')?-1:1};
-  let arr=P.sort==='old'?list.filter(s=>s.count).sort(by.old):list.sort(by[P.sort]);
-  const ch=[['count','最常唱'],['recent','最近唱過'],['old','很久沒唱']];
-  return `<div class="sec"><div class="chips">${ch.map(c=>`<button class="chip ${P.sort===c[0]?'on':''}" data-act="sort" data-v="${c[0]}">${c[1]}</button>`).join('')}</div></div>
-   <div class="sec"><div class="card">${arr.slice(0,P.more).map(songLine).join('')||'<div class="muted">沒有歌</div>'}</div>
+  const arr=SONGS.slice().sort((a,b)=>(b.last||'')>(a.last||'')?1:(b.last||'')<(a.last||'')?-1:0);
+  return `<div class="sec"><div class="card">${arr.slice(0,P.more).map(songLine).join('')||'<div class="muted">沒有歌</div>'}</div>
    ${arr.length>P.more?'<button class="btn" style="width:100%" data-act="moreSongs">顯示更多</button>':''}</div>`;
 }
 /* 注意：Google 送出網頁時會把程式裡「兩個斜線」之後的字當成註解刪掉，所以網址不能直接寫 https 加兩個斜線 */
@@ -334,25 +366,35 @@ const YT_EMBED='https:'+'/'+'/www.youtube.com/embed/';
 function vidId(u){let m=String(u).match(/(?:youtu\.be\/|v=|embed\/|shorts\/|live\/)([\w-]{11})/);if(m)return YT_EMBED+m[1];m=String(u).match(/list=([\w-]+)/);return m?YT_EMBED+'videoseries?list='+m[1]:'';}
 function viewSong(s){
   if(!s)return '<div class="sec muted">找不到這首歌</div>';
-  const inDraft=P.d.items.some(it=>it.songId===s.id);
+  const inDraft=P.d.items.some(it=>it.songId===s.id),last=s.h.find(x=>x.sv.date<=today())||s.h[0];
   let h=`<div class="sec"><div class="card"><div class="row wr"><span style="font-size:24px;font-weight:700" class="grow">${esc(s.name)}</span>
     <button class="btn ${inDraft?'':'p'}" data-act="toDraft" data-id="${esc(s.id)}">${inDraft?'已在草稿裡 ✓':'＋ 加進草稿'}</button></div>
-    <div class="chips" style="gap:6px;margin-top:8px">${s.keys.length?`<span class="badge k">常用調 ${s.keys.slice(0,3).map(esc).join('、')}</span>`:''}${s.tmin?`<span class="badge">BPM ${s.tmin===s.tmax?s.tmin:s.tmin+'–'+s.tmax}</span>`:''}<span class="badge">用過 ${s.count} 次</span>${s.last?`<span class="badge">最近 ${esc(s.last)}</span>`:''}${s.next?`<span class="badge w">已排 ${esc(s.next)}</span>`:''}</div>
+    ${last?`<div class="sum"><span class="muted">上次</span><span class="big">${esc(last.key||'?')}${last.tempo?`<small>♩${esc(last.tempo)}</small>`:''}</span><span class="muted">${esc(fmtShort(last.sv.date))} ${esc(teamTxt(last.sv.team)||last.sv.type)}</span></div>`:''}
+    <div class="chips" style="gap:6px;margin-top:10px">${s.keys.length?`<span class="badge k">常用調 ${s.keys.slice(0,3).map(esc).join('、')}</span>`:''}${s.tmin?`<span class="badge">BPM ${s.tmin===s.tmax?s.tmin:s.tmin+'–'+s.tmax}</span>`:''}${(()=>{const t=today(),a=(+t.slice(0,4)-1)+t.slice(4),n=s.h.filter(x=>x.sv.date>a&&x.sv.date<=t).length;return n?`<span class="badge">近一年 ${n} 次</span>`:'';})()}${s.next?`<span class="badge w">已排 ${esc(fmtShort(s.next))}</span>`:''}</div>
     ${s.alias?`<div class="muted" style="margin-top:8px">別名：${esc(s.alias)}</div>`:''}${s.note?`<div style="margin-top:8px;font-size:14px;line-height:1.6;white-space:pre-wrap">${esc(s.note)}</div>`:''}</div></div>`;
-  // 過去曲序
-  const hist=s.h.slice(0,P.hist).map(x=>{const sv=x.sv;
-    return `<div class="card"><div class="row wr"><b>${esc(sv.date)}</b><span class="badge">${esc(sv.type)}${sv.team?'・'+esc(teamTxt(sv.team)):''}</span><span class="badge k">${esc(x.key||'?')}${x.tempo?' / '+esc(x.tempo):''}</span><span class="grow"></span><button class="btn" style="height:30px;padding:0 10px;font-size:13px" data-act="struct" data-id="${esc(sv.id)}">${P.exp[sv.id]?'收起':'看曲序'}</button><a href="${esc(svcUrl(sv.id))}" style="font-size:13px">打開這場 ↗</a></div>
-    ${P.exp[sv.id]?structHtml(sv.id,x.i):`<ol class="sl">${sv.items.map((y,i)=>{const z=SONG[y[0]];return `<li class="${i===x.i?'hl':''}">${z&&i!==x.i?`<a href="#" data-act="song" data-id="${esc(z.id)}" style="color:inherit;text-decoration:none">${esc(z.name)}</a>`:esc(z?z.name:'(找不到歌曲)')} <span class="muted">${esc(y[1]||'')}${y[2]?'・'+esc(y[2]):''}</span></li>`;}).join('')}</ol>`}</div>`;}).join('');
-  const left=`<div><div class="h2">過去曲序（新→舊）</div>${hist||'<div class="card muted">還沒有在聚會裡唱過</div>'}${s.h.length>P.hist?'<button class="btn" style="width:100%" data-act="moreHist">看更早的</button>':''}</div>`;
-  // YouTube
-  const vs=s.v.filter(v=>v.u),cur=vs[P.vid]||vs[0],src=cur?vidId(cur.u):'';
-  const right=`<div><div class="h2">▶️ YouTube</div><div class="card">${cur?(src?`<div class="vid"><iframe src="${esc(src)}" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>`:`<a class="res" href="${esc(safeUrl(cur.u))}" target="_blank" rel="noopener">開啟連結 ↗</a>`)
-     +`<div style="display:flex;flex-direction:column;gap:6px;margin-top:8px">${vs.map((v,i)=>`<div class="row"><button class="vopt grow ${v===cur?'on':''}" data-act="vid" data-i="${i}">${esc(v.t||'參考影片')}</button><a href="${esc(safeUrl(v.u))}" target="_blank" rel="noopener" class="muted" style="font-size:12px;white-space:nowrap">YouTube ↗</a></div>`).join('')}</div>`
-     :'<div class="muted">還沒有參考影片。可以在敬拜網站的排練模式加。</div>'}</div></div>`;
-  h+=`<div class="sec"><div class="grid">${left}${right}</div></div>`;
-  h+=`<div class="sec"><div class="h2">樂譜</div><div class="card">${s.c.length?s.c.map(c=>`<a class="res" href="${esc(safeUrl(c.u))}" target="_blank" rel="noopener"><span class="grow">${esc(c.t||'樂譜')}</span>↗</a>`).join(''):'<div class="muted">還沒有樂譜</div>'}</div></div>`;
-  return h;
+  const media=`<div><div class="h2">影片・樂譜</div><div class="card"><div id="yt">${ytHtml(s)}</div>
+    ${s.c.length?`<div class="links">${s.c.map(c=>`<a class="res" href="${esc(safeUrl(c.u))}" target="_blank" rel="noopener"><span class="grow">${esc(c.t||'樂譜')}</span>↗</a>`).join('')}</div>`:'<div class="muted" style="margin-top:8px">還沒有樂譜</div>'}</div></div>`;
+  const hist=`<div><div class="h2">過去曲序（新→舊，點一場看整場）</div><div id="hist">${histHtml(s)}</div></div>`;
+  return h+`<div class="sec"><div class="grid sg">${media}${hist}</div></div>`;
 }
+/* YouTube 先放縮圖，按了才載入（手機省流量，也不會在別處更新時被重載） */
+function ytHtml(s){
+  const vs=s.v.filter(v=>v.u),cur=vs[P.vid]||vs[0];if(!cur)return '<div class="muted">還沒有參考影片。可以在排練模式加。</div>';
+  const id=ytIds(cur.u)[0],src=vidId(cur.u);
+  const player=P.play&&src?`<div class="vid"><iframe src="${esc(src+(src.includes('?')?'&':'?')+'autoplay=1')}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>`
+    :id?`<button class="yt" data-act="play" style="background-image:url('https://i.ytimg.com/vi/${esc(id)}/hqdefault.jpg')" aria-label="播放"></button>`
+    :`<a class="res" href="${esc(safeUrl(cur.u))}" target="_blank" rel="noopener">開啟連結 ↗</a>`;
+  return player+(vs.length>1?`<div style="display:flex;flex-direction:column;gap:6px;margin-top:8px">${vs.map((v,i)=>`<button class="vopt ${v===cur?'on':''}" data-act="vid" data-i="${i}">${esc(v.t||'參考影片')}</button>`).join('')}</div>`:'');
+}
+function histHtml(s){
+  if(!s.h.length)return '<div class="card muted">還沒有在聚會裡唱過</div>';
+  return s.h.slice(0,P.hist).map(x=>{const sv=x.sv,op=!!P.exp[sv.id];
+    const names=sv.items.map((y,i)=>{const z=SONG[y[0]],n=esc(z?z.name:'?');return i===x.i?`<b>${n}</b>`:n;}).join(' → ');
+    return `<div class="hrow ${op?'open':''}"><button class="hh" data-act="struct" data-id="${esc(sv.id)}"><span class="dt">${esc(fmtShort(sv.date))}</span><span class="muted">${esc(teamTxt(sv.team)||sv.type)}</span><span class="ky">${esc(x.key||'?')}${x.tempo?' ♩'+esc(x.tempo):''}</span><span class="ar">›</span></button>
+      ${op?`<div class="hx">${structHtml(sv.id,x.i)}<div style="margin-top:8px"><a href="${esc(svcUrl(sv.id))}" style="font-size:14px">打開這場聚會 ↗</a></div></div>`:`<div class="hs">${names}</div>`}</div>`;}).join('')
+   +(s.h.length>P.hist?'<button class="btn" style="width:100%;margin-top:10px" data-act="moreHist">看更早的</button>':'');
+}
+const updHist=()=>{const el=$('#hist'),s=SONG[P.song];if(el&&s)el.innerHTML=histHtml(s);else renderRes();};
 
 /* 過去某一場：每首歌的段落順序（不離開選歌頁） */
 function structHtml(id,cur){
@@ -478,7 +520,7 @@ async function fetchTitles(){
   need.forEach(it=>{const t=m[it.yt];
     if(it.needTitle){it.wasLink=1;if(t)itemFromTitle(it,t,SONGS);else{it.needTitle=false;}}
     else if(t)it.ytTitle=t;});
-  saveDraft();render();
+  saveDraft();softRender();
   const miss=need.filter(it=>it.wasLink&&!it.songId&&!it.isNew).length;need.forEach(it=>delete it.wasLink);if(miss)toast(miss+' 支影片要你確認是哪首歌');
 }
 
@@ -494,7 +536,7 @@ document.addEventListener('compositionend',e=>onType(e.target));
 document.addEventListener('keydown',e=>{
   if(e.isComposing||e.keyCode===229||e.key!=='Enter')return;
   const el=e.target;
-  if(el.id==='q'){const m=bestMatches(P.q,SONGS,1)[0];if(m){P.song=m.s.id;P.hist=8;P.vid=0;renderRes();el.blur();}}
+  if(el.id==='q'){const m=bestMatches(P.q,SONGS,1)[0];if(m){el.blur();openSong(m.s.id);}}
   else if(el.id==='addName'){e.preventDefault();$('[data-act="add"]').click();}
   else if(el.dataset&&el.dataset.sug){const b=document.querySelector('.sugs[data-for="'+el.dataset.sug+'"] .sug');if(b){e.preventDefault();b.click();}}
 });
@@ -512,13 +554,17 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
   case 'clearQ':P.q='';P.song=null;render();$('#q').focus();break;
   case 'sort':P.sort=ds.v;P.more=40;renderRes();break;
   case 'moreSongs':P.more+=40;renderRes();break;
-  case 'moreHist':P.hist+=10;renderRes();break;
-  case 'song':P.tab='search';P.song=ds.id;P.q=SONG[ds.id]?SONG[ds.id].name:'';P.hist=8;P.vid=0;render();window.scrollTo(0,0);break;
-  case 'vid':P.vid=+ds.i;renderRes();break;
-  case 'struct':{const id=ds.id;if(P.exp[id]){delete P.exp[id];renderRes();break;}
-    P.exp[id]=1;renderRes();
-    if(!P.sc[id])run('getService',id).then(d=>{P.sc[id]=d;renderRes();}).catch(()=>{delete P.exp[id];renderRes();});break;}
-  case 'toDraft':{const s=SONG[ds.id];if(!s||P.d.items.some(x=>x.songId===s.id))break;addSong(s,'');toast('已加進草稿（第 '+P.d.items.length+' 首）');render();break;}
+  case 'moreHist':P.hist+=10;updHist();break;
+  case 'song':openSong(ds.id);break;
+  case 'play':P.play=true;{const el=$('#yt');if(el)el.innerHTML=ytHtml(SONG[P.song]);}break;
+  case 'vid':P.vid=+ds.i;P.play=true;{const el=$('#yt');if(el)el.innerHTML=ytHtml(SONG[P.song]);}break;
+  case 'struct':{const id=ds.id;if(P.exp[id]){delete P.exp[id];updHist();break;}
+    P.exp[id]=1;updHist();
+    if(!P.sc[id])run('getService',id).then(d=>{P.sc[id]=d;updHist();}).catch(()=>{delete P.exp[id];updHist();});break;}
+  case 'toDraft':{const s=SONG[ds.id];if(!s)break;
+    if(P.d.items.some(x=>x.songId===s.id)){toast('〈'+s.name+'〉已經在草稿裡');break;}
+    addSong(s,'');toast('已加進草稿（第 '+P.d.items.length+' 首）');
+    if(P.song)render();else{renderRes();const t=document.querySelector('.tabs button[data-v="draft"]');if(t)t.textContent='曲序草稿（'+P.d.items.length+'）';}break;}
   case 'step':P.d.step=ds.v;saveDraft();render();window.scrollTo(0,0);break;
   case 'blank':P.d.step='review';saveDraft();render();window.scrollTo(0,0);setTimeout(()=>{const a=$('#addName');if(a)a.focus();},50);break;
   case 'exp':if(e.target.closest('a,input,button:not([data-act="exp"])'))break;P.open[ds.u]=!P.open[ds.u];render();break;
@@ -584,6 +630,14 @@ async function create(){
   }catch(_){}finally{P.busy=false;render();window.scrollTo(0,0);}
 }
 
+/* 打開一首歌：記一筆瀏覽紀錄，手機按返回會回到剛剛的列表（捲動位置也回來） */
+function openSong(id){
+  if(!P.song)P.qList=P.q;
+  try{history.replaceState(Object.assign({},history.state,{y:window.scrollY,q:P.song?undefined:P.q}),'');history.pushState({song:id,q:P.q},'');}catch(e){}
+  P.tab='search';P.song=id;P.q=SONG[id]?SONG[id].name:P.q;P.hist=8;P.vid=0;P.play=false;P.exp={};render();window.scrollTo(0,0);
+}
+window.addEventListener('popstate',e=>{const st=e.state||{};P.tab='search';P.song=st.song||null;P.play=false;P.vid=0;
+  if(!st.song)P.q=st.q!=null?st.q:(P.qList||'');render();window.scrollTo(0,st.y||0);});
 /* ================= 啟動 ================= */
 (function(){
   const st=LS.get('data');if(st){try{index(st);}catch(e){}}
