@@ -5,8 +5,8 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.youtube.com https://*.ytimg.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.googleusercontent.com https://*.google.com https://*.ytimg.com https://*.ggpht.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src https://www.youtube.com https://www.youtube-nocookie.com https://drive.google.com https://docs.google.com; font-src 'self' data: blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>找譜區｜YHCH 敬拜</title>
-<script src="app.js?v=20261220a"></script>
+<title>找譜｜YHCH 敬拜</title>
+<script src="app.js?v=20261220b"></script>
 <style>
 :root{--bg:#F3F5F7;--card:#FFFFFF;--ink:#14202B;--sub:#5B6875;--line:#DCE2E8;--blue:#1D4ED8;--gold:#F5B83D;--red:#B91C1C}
 *{box-sizing:border-box}
@@ -67,7 +67,7 @@ body.vwo{overflow:hidden}
 <link rel="stylesheet" href="theme.css?v=20261207d">
 </head>
 <body>
-<div class="bar"><div class="in" id="barIn"><div class="t" id="title">找譜區</div></div></div>
+<div class="bar"><div class="in" id="barIn"><div class="t" id="title">找譜</div></div></div>
 <div class="wrap" id="app"><div class="loading">載入中…</div></div>
 <script>
 const BASE=ROOT;
@@ -105,7 +105,7 @@ function songUrl(id){return location.pathname+(id?'?song='+encodeURIComponent(id
 function openSong(id){OPEN=id;try{history.pushState({song:id},'',songUrl(id));}catch(e){}render();scrollTo(0,0);}
 function backToList(){if(history.state&&history.state.song&&!history.state.direct){history.back();return;}OPEN=null;try{history.replaceState(null,'',songUrl(''));}catch(e){}render();}
 window.addEventListener('popstate',e=>{closeView(true);const st=e.state||{};const was=OPEN;OPEN=st.song||null;if(SONGS&&was!==OPEN){render();if(!OPEN)scrollTo(0,0);}});
-/* 網址 charts.html?song=S0001 直接打開那首（排練模式「到找譜區」用） */
+/* 網址 charts.html?song=S0001 直接打開那首（排練模式「到找譜頁」用） */
 (function(){const id=new URLSearchParams(location.search).get('song');if(id){OPEN=id;try{history.replaceState({song:id,direct:1},'',songUrl(id));}catch(e){}}})();
 /* 點樂譜：有每頁圖片就在這裡看，沒有就照舊開連結 */
 document.addEventListener('click',e=>{const a=e.target.closest('a[data-cid]');if(!a||!SONGS)return;let c=null;SONGS.some(s=>(c=s.charts.find(x=>x.id===a.dataset.cid)));if(c&&viewChart(c))e.preventDefault();});
@@ -131,7 +131,7 @@ function filtered(){
 /* ---------- 畫面 ---------- */
 function render(){
   if(OPEN)return renderSong();
-  document.getElementById('title').textContent='找譜區';
+  document.getElementById('title').textContent='找譜';
   const us=units(),as=albums(),list=filtered();
   const instChips=['',...INST,'未分類'].map(i=>`<button class="chip${F.inst===i?' on':''}" data-inst="${esc(i)}">${i?esc(i):'全部樂器'}</button>`).join('');
   document.getElementById('app').innerHTML=`

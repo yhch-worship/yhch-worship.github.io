@@ -6,7 +6,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.youtube.com https://*.ytimg.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.googleusercontent.com https://*.google.com https://*.ytimg.com https://*.ggpht.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src https://www.youtube.com https://www.youtube-nocookie.com https://drive.google.com https://docs.google.com; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>曲序｜YHCH 敬拜</title>
-<script src="app.js?v=20261220a"></script>
+<script src="app.js?v=20261220b"></script>
 <style>
 :root{--bg:#F3F5F7;--card:#FFFFFF;--ink:#14202B;--sub:#5B6875;--line:#DCE2E8;--blue:#1D4ED8;--amber:#B45309;
 --dk:#0F1419;--dk2:#161D25;--dk3:#1A222C;--dkline:#36465A;--dkink:#E6EDF3;--dksub:#9AA7B4;--gold:#F5B83D}
@@ -205,7 +205,7 @@ select.ci.tg{width:auto;max-width:64px;padding:1px 4px;-webkit-appearance:none;a
 <body>
 <div id="app"><div class="loading">載入中…</div></div>
 <script>
-/* 選歌小幫手的網址（同一個網站加 ?page=pick） */
+/* 選歌頁的網址（同一個網站加 ?page=pick） */
 const PICK=ROOT+'?page=pick';
 const HOME=ROOT;
 /* ========= 狀態 ========= */
@@ -302,6 +302,7 @@ function viewSvc(){
     h+=`<div class="card" style="margin-bottom:0"><div class="row"><div class="num">${i+1}</div><button class="grow" style="border:0;background:none;text-align:left;font-size:17px;font-weight:700;padding:6px 0;color:inherit" data-act="openSong" data-i="${i}">${esc(it.song.歌名)}</button>
     ${E?`<input class="f" data-tab="曲序" data-id="${esc(q.曲序ID)}" data-field="調性" value="${esc(q.調性)}" placeholder="調" style="width:58px"><input class="f" data-tab="曲序" data-id="${esc(q.曲序ID)}" data-field="速度" value="${esc(q.速度)}" placeholder="速度" style="width:58px" inputmode="numeric">`
        :`<span class="badge k">${esc(q.調性||'調?')}</span>${q.速度?`<span class="badge">♩${esc(q.速度)}</span>`:''}`}</div>
+    ${!E&&it.sections.length?`<div class="chips" style="margin:2px 0 4px 34px;gap:6px">${it.sections.map(p=>`<span class="badge">${esc(p.段落名)}${p.小節數?'・'+esc(p.小節數):''}</span>`).join('')}</div>`:''}
     ${E?`<div class="row" style="margin-top:8px;justify-content:flex-end"><button class="btn" data-act="move" data-tab="曲序" data-id="${esc(q.曲序ID)}" data-dir="-1">↑</button><button class="btn" data-act="move" data-tab="曲序" data-id="${esc(q.曲序ID)}" data-dir="1">↓</button><button class="btn" data-act="del" data-tab="曲序" data-id="${esc(q.曲序ID)}" data-confirm="把〈${esc(it.song.歌名)}〉從這場移除？這首的段落和提醒會一起刪掉（可從修改紀錄還原）">移除</button></div>`:''}</div>`;
     if(i<d.items.length-1){const nk=baseKey(d.items[i+1].q.調性),ck=baseKey(q.調性),warn=!q.接下一首&&nk&&ck&&nk!==ck;
       h+=E?`<div class="link"><input class="f" data-tab="曲序" data-id="${esc(q.曲序ID)}" data-field="接下一首" value="${esc(q.接下一首)}" placeholder="怎麼接下一首（${esc(ck)} → ${esc(nk)}）"></div>`
@@ -311,8 +312,6 @@ function viewSvc(){
   if(E)h+=`<div class="card" style="margin-top:12px"><div class="h2">加一首歌</div><input class="f" id="addSong" list="songList" placeholder="輸入歌名搜尋"><datalist id="songList">${(S.songs||[]).map(x=>`<option value="${esc(x.name)}">${x.count?'用過 '+x.count+' 次，最近 '+esc(x.last):'還沒唱過'}</option>`).join('')}</datalist>
    <div class="row" style="margin-top:8px"><input class="f" id="addKey" placeholder="調性（選填）" style="width:120px"><label class="row grow" style="font-size:14px"><input type="checkbox" id="addCopy" checked> 套用這首歌上次的編排</label><button class="btn p" data-act="addSong">加入</button></div></div>`;
   h+='</div>';
-  // 結構
-  h+=`<div class="sec"><div class="h2">每首結構</div>${d.items.map((it,i)=>`<div class="card"><div class="row"><b class="grow">${i+1}. ${esc(it.song.歌名)}</b><span class="muted">${esc(it.q.調性)} 調・${it.sections.length} 段</span></div><div class="chips" style="margin-top:8px;gap:6px">${it.sections.map(p=>`<span class="badge">${esc(p.段落名)}${p.小節數?'・'+esc(p.小節數):''}</span>`).join('')}</div><button class="btn" style="margin-top:10px" data-act="openSong" data-i="${i}">看排練模式 →</button></div>`).join('')}</div>`;
   return h+delZone(s)+'</div>';
 }
 /* 草稿才能整場刪除（定稿的要先改回草稿，避免誤刪） */
@@ -381,7 +380,7 @@ function songParts(){
   const slot=`<div class="sec"><div class="card"><b style="font-size:14px">YouTube 參考</b><div id="ytSlot" style="margin-top:10px">${cur?'<div class="vid"><div id="yt"></div></div>':'<div class="muted">還沒有參考影片</div>'}</div><div id="vidCtl">${ctl}</div></div></div>`;
   // 樂譜
   h+=`<div class="sec"><div class="card"><b style="font-size:14px">樂譜</b><div style="margin-top:8px;display:flex;flex-direction:column;gap:6px">${it.charts.map((c,k)=>`<div class="row"><a class="res" href="${esc(safeUrl(c.連結))}" target="_blank" rel="noopener" data-act="chartSel" data-i="${k}"><span class="grow">${esc(c.名稱||'樂譜')}<div class="muted" style="font-size:11px">${esc(c.加入者)}${c.加入時間?'・'+esc(c.加入時間):''}</div></span></a>${E?`<button class="x" data-act="del" data-tab="樂譜" data-id="${esc(c.樂譜ID)}" data-confirm="從這首歌移除這份樂譜？其他場次也會看不到">×</button>`:''}</div>`).join('')||'<div class="muted">還沒有樂譜</div>'}</div>
-   <a class="btn d" style="display:flex;align-items:center;justify-content:center;margin-top:8px;text-decoration:none" href="${esc(ROOT+'charts.html?song='+encodeURIComponent(it.song.歌曲ID))}">到找譜區看全部、加樂譜 →</a></div></div>`;
+   <a class="btn d" style="display:flex;align-items:center;justify-content:center;margin-top:8px;text-decoration:none" href="${esc(ROOT+'charts.html?song='+encodeURIComponent(it.song.歌曲ID))}">到找譜頁看全部、加樂譜 →</a></div></div>`;
   // 音控（12/7 拿掉 Delay 時間；只留音控備註，沒有備註又不在編輯時不顯示）
   if(E||q.音控備註)h+=`<div class="sec"><div class="card" style="${S.inst==='音控'?'border:1px solid #DCD6F0':''}"><div class="row"><span class="tag" style="background:#33303F;color:#DCD6F0">音控</span><b style="font-size:14px">這首要注意的</b></div>
    ${E?`<div style="margin-top:8px">${inp('曲序',q.曲序ID,'音控備註',q.音控備註,'音控備註（選填）')}</div>`:`<div class="ntext" style="margin-top:8px">${esc(q.音控備註)}</div>`}</div></div>`;
