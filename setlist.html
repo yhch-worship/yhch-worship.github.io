@@ -660,7 +660,7 @@ function etHtml(d){
     const ta=n=>`<div class="etk">${n&&n.樂器&&n.樂器!==c?`<span class="etg">${esc(n.樂器)}</span>`:''}<textarea class="ec" rows="1" data-col="n:${esc(c)}" data-key="${esc(p.段落ID)}|n:${esc(c)}|${esc(n?n.提醒ID:'')}" data-pid="${esc(p.段落ID)}" data-inst="${esc(c)}"${n?` data-nid="${esc(n.提醒ID)}"`:''}>${esc(n?n.內容:'')}</textarea></div>`;
     return `<div class="etn">${ns.length?ns.map(ta).join(''):ta(null)}</div>`;};
   let h=`<div class="sec"><div class="row" style="flex-wrap:wrap;gap:8px;margin-bottom:8px"><div class="h2 grow" style="margin:0">整場流程表</div></div>
-  <div class="muted" style="margin-bottom:8px">點格子直接打字，離開格子就存。Enter 跳到下一列，Shift+Enter 在格子裡換行。把格子清空，就是刪掉那則提醒。樂團格每則提醒前面可以選樂器（樂團、鼓、KB…），最下面那格打字就是新增一則。</div></div>
+  <div class="muted" style="margin-bottom:8px">點格子打字，離開就存；清空就刪掉。</div></div>
   <div class="etw" id="et"><div class="ett" style="min-width:${minW}px">`;
   d.items.forEach((it,i)=>{const q=it.q,nx=d.items[i+1];
     h+=`<div class="ets"><div class="in"><span class="num">${i+1}</span><button class="etname" data-act="openSong" data-i="${i}" title="打開排練模式">${esc(it.song.歌名)}</button>
