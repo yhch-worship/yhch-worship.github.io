@@ -69,6 +69,15 @@ button{cursor:pointer}
 .ugo{display:block;width:100%;height:52px;margin-top:22px;border:0;background:var(--ink);color:#fff;font-size:16px;letter-spacing:.12em}
 .ugo:disabled{opacity:.4;cursor:default}
 .ugo[hidden]{display:none}
+.ugo{position:relative;overflow:hidden;background:#DCDCD7;color:#77776F;transition:background .2s}
+.ugo.ready{background:var(--ink);color:#fff}
+.ugo.busy{background:#8A8A84;color:#fff;cursor:progress}
+.ugo.busy::before{content:"";position:absolute;left:0;top:0;bottom:0;width:calc(var(--p,0)*100%);background:#141414;transition:width var(--t,.3s) ease-out}
+.ugo span{position:relative}
+.filebtn.has{border:1.5px solid #2F6B3F;background:#EEF5EF;color:#1F4A2B;height:auto;min-height:56px;padding:10px 14px;text-align:center;line-height:1.5}
+div.done{border:1.5px solid #2F6B3F;background:#EEF5EF}
+div.done b{color:#1F4A2B;font-size:17px}
+.filebtn.has svg{display:none}
 .umsg{font-size:14px;color:var(--sub);margin-top:10px;min-height:20px}
 .done{border:1px solid var(--ink);background:#fff;padding:16px;margin-top:4px}
 .done b{font-weight:500}
@@ -123,9 +132,9 @@ body.vwo{overflow:hidden}
       <div><div class="ulab">備註（可不填）</div><input class="uin" id="uName" placeholder="例如：副歌改編、簡化版" autocomplete="off"></div>
     </div>
     <div class="ulab">檔案：PDF 一份，或照片（可以一次選多張，選的順序就是頁序）</div>
-    <label class="filebtn"><input type="file" id="uFile" accept="application/pdf,.pdf,image/*" multiple hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M4 16v4h16v-4"/></svg>選 PDF 或照片（手機可以直接拍）</label>
+    <label class="filebtn" id="uFileLbl"><input type="file" id="uFile" accept="application/pdf,.pdf,image/*" multiple hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M4 16v4h16v-4"/></svg><span id="uFileTxt">選 PDF 或照片（手機可以直接拍）</span></label>
     <div class="files" id="uFiles"></div>
-    <button class="ugo" id="uGo">上傳</button>
+    <button class="ugo" id="uGo"><span id="uGoTxt">先選歌和檔案</span></button>
     <div id="uCheck"></div>
     <div class="umsg" id="uMsg"></div>
     <div id="uDone"></div>
@@ -349,6 +358,7 @@ function renderUp(){
   const si=document.getElementById('uSong');if(si&&!si.dataset.b){si.dataset.b=1;si.addEventListener('input',sugg);}
   document.getElementById('uInst').innerHTML=INST.map(i=>`<button data-i="${esc(i)}" class="${U.inst===i?'on':''}">${esc(i)}</button>`).join('');
   document.querySelectorAll('#uInst button').forEach(b=>b.onclick=()=>{U.inst=b.dataset.i;renderUp();});
+  upState();
 }
 function sugg(){
   const raw=document.getElementById('uSong').value.trim(),q=norm(raw),box=document.getElementById('uSugg');
@@ -359,7 +369,16 @@ function sugg(){
   box.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{U.song=SONGS.find(x=>x.id===b.dataset.s);U.newName='';renderUp();});
   const n=box.querySelector('[data-new]');if(n)n.onclick=()=>{U.song=null;U.newName=raw;renderUp();};
 }
-document.getElementById('uFile').addEventListener('change',e=>{const f=[...e.target.files];document.getElementById('uFiles').textContent=f.length?'已選：'+f.map(x=>x.name).join('、'):'';});
+function showFiles(){const f=[...document.getElementById('uFile').files];
+  document.getElementById('uFileLbl').classList.toggle('has',!!f.length);
+  document.getElementById('uFileTxt').textContent=f.length?'✓ 已選 '+(f.length>1?f.length+' 張：':'')+f.map(x=>x.name).join('、')+'（點這裡可以換）':'選 PDF 或照片（手機可以直接拍）';
+  document.getElementById('uFiles').textContent='';upState();}
+document.getElementById('uFile').addEventListener('change',()=>{document.getElementById('uDone').innerHTML='';showFiles();});
+/* 上傳鈕：還缺東西＝灰色並說缺什麼；都好了＝黑色並寫要傳什麼 */
+function upState(){const b=document.getElementById('uGo');if(b.classList.contains('busy'))return;
+  const hasSong=!!(U.song||U.newName),hasFile=document.getElementById('uFile').files.length>0;
+  b.classList.toggle('ready',hasSong&&hasFile);
+  document.getElementById('uGoTxt').textContent=!hasSong&&!hasFile?'先選歌和檔案':!hasSong?'還要選是哪一首歌':!hasFile?'還要選檔案':'上傳「'+(U.song?U.song.name:U.newName)+'」的'+U.inst+(U.inst==='和弦譜'?'':'譜');}
 
 /* PDF：先把每頁轉成圖（網站看譜用），原檔也一起存；照片：縮到 2000px 再傳，多張＝多頁 */
 const MAX_PDF=15*1024*1024,MAX_PAGES=30;
@@ -381,7 +400,7 @@ async function pdfPages(file,msg){
   const doc=await L.getDocument({data:data.slice(),isEvalSupported:false,cMapUrl:ROOT+'lib/pdfjs/cmaps/',cMapPacked:true,standardFontDataUrl:ROOT+'lib/pdfjs/standard_fonts/'}).promise;
   if(doc.numPages>MAX_PAGES)throw new Error('這份 PDF 有 '+doc.numPages+' 頁，最多 '+MAX_PAGES+' 頁');
   const out=[];
-  for(let i=1;i<=doc.numPages;i++){msg('整理第 '+i+' / '+doc.numPages+' 頁…');
+  for(let i=1;i<=doc.numPages;i++){msg('整理第 '+i+' / '+doc.numPages+' 頁…',.4*i/doc.numPages);
     const pg=await doc.getPage(i),v0=pg.getViewport({scale:1}),v=pg.getViewport({scale:Math.min(3,1600/v0.width)});
     const c=document.createElement('canvas');c.width=Math.round(v.width);c.height=Math.round(v.height);
     const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);
@@ -416,8 +435,8 @@ function confirmUp(){return new Promise(done=>{
   document.getElementById('cNo').onclick=()=>fin(false);
 });}
 document.getElementById('uGo').addEventListener('click',async()=>{
-  const files=[...document.getElementById('uFile').files],btn=document.getElementById('uGo'),box=document.getElementById('uMsg');
-  const msg=t=>{box.textContent=t;};
+  const files=[...document.getElementById('uFile').files],btn=document.getElementById('uGo');
+  const msg=(t,p,slow)=>{if(!t)return;document.getElementById('uGoTxt').textContent=t;if(p!=null){btn.style.setProperty('--t',slow?'25s':'.3s');btn.style.setProperty('--p',p);}};
   if(!U.song&&!U.newName){toast('請先選是哪一首歌',true);return;}
   if(!files.length){toast('請先選檔案',true);return;}
   const pdfs=files.filter(f=>/pdf$/i.test(f.type)||/\.pdf$/i.test(f.name)),imgs=files.filter(f=>!pdfs.includes(f));
@@ -426,26 +445,27 @@ document.getElementById('uGo').addEventListener('click',async()=>{
   if(imgs.length>MAX_PAGES){toast('照片一次最多 '+MAX_PAGES+' 張',true);return;}
   if(pdfs.length&&pdfs[0].size>MAX_PDF){toast('PDF 太大（最多 15MB）',true);return;}
   if(!await confirmUp())return;
-  btn.disabled=true;document.getElementById('uDone').innerHTML='';
+  btn.disabled=true;btn.classList.add('busy');btn.style.setProperty('--p',0);document.getElementById('uDone').innerHTML='';
   try{
     const req={songId:'',inst:U.inst,key:document.getElementById('uKey').value.trim(),name:document.getElementById('uName').value.trim(),pdf:'',pages:[]};
-    if(pdfs.length){req.pages=await pdfPages(pdfs[0],msg);msg('準備上傳…');req.pdf=await b64(pdfs[0]);}
-    else for(let i=0;i<imgs.length;i++){msg('整理第 '+(i+1)+' / '+imgs.length+' 張…');req.pages.push(await imgPage(imgs[i]));}
-    if(!U.song){msg('把新歌加進歌單…');const n=await run('createSong',U.newName);U.song={id:n.歌曲ID,name:n.歌名,alias:n.別名||'',unit:'',album:'',count:0,last:'',keys:[],charts:[]};SONGS.push(U.song);U.newName='';}
+    if(pdfs.length){req.pages=await pdfPages(pdfs[0],msg);msg('準備上傳…',.45);req.pdf=await b64(pdfs[0]);}
+    else for(let i=0;i<imgs.length;i++){msg('整理第 '+(i+1)+' / '+imgs.length+' 張…',.4*(i+1)/imgs.length);req.pages.push(await imgPage(imgs[i]));}
+    if(!U.song){msg('把新歌加進歌單…',.5);const n=await run('createSong',U.newName);U.song={id:n.歌曲ID,name:n.歌名,alias:n.別名||'',unit:'',album:'',count:0,last:'',keys:[],charts:[]};SONGS.push(U.song);U.newName='';}
     req.songId=U.song.id;
-    msg('上傳中，請稍等（大約 10～30 秒）…');
+    msg('上傳中，請稍等（大約 10～30 秒）…',.55);setTimeout(()=>msg('上傳中，請稍等（大約 10～30 秒）…',.95,1),50);
     const o=await run('uploadChart',req);
     const c={id:o.樂譜ID,name:o.名稱,url:o.連結,inst:o.樂器,pages:o.頁面,by:o.加入者,at:o.加入時間};
     U.song.charts.push(c);try{localStorage.setItem('yh|charts',JSON.stringify(SONGS));}catch(e){}
-    msg('');document.getElementById('uFile').value='';document.getElementById('uFiles').textContent='';document.getElementById('uName').value='';
+    document.getElementById('uFile').value='';document.getElementById('uName').value='';
     const d=dlUrl(c);
-    document.getElementById('uDone').innerHTML=`<div class="done"><b>已上傳：${esc(U.song.name)}・${esc(instOf(c))}</b>${o.待整理?'<div class="files">先放在「待整理」，之後會有人整理。</div>':''}
+    document.getElementById('uDone').innerHTML=`<div class="done"><b>✓ 上傳完成：${esc(U.song.name)}・${esc(instOf(c))}</b>${o.待整理?'<div class="files">先放在「待整理」，之後會有人整理。</div>':''}
       <div class="ch"><a class="dl" href="${esc(openUrl(c))}" target="_blank" rel="noopener">下載 ↓</a></div>
       <div class="files" style="margin-top:12px"><button class="lnk" id="uMore">同一首再傳一份</button>　<button class="lnk" id="uNext">傳另一首</button></div></div>`;
     document.getElementById('uMore').onclick=()=>{document.getElementById('uDone').innerHTML='';};
     document.getElementById('uNext').onclick=()=>{document.getElementById('uDone').innerHTML='';U.song=null;renderUp();};
-    renderUp();
-  }catch(e){msg('');toast('上傳失敗：'+((e&&e.message)||e),true);}
+    btn.classList.remove('busy');btn.style.setProperty('--p',0);showFiles();renderUp();
+    document.getElementById('uDone').scrollIntoView({behavior:'smooth',block:'center'});
+  }catch(e){toast('上傳失敗：'+((e&&e.message)||e),true);btn.classList.remove('busy');btn.style.setProperty('--p',0);upState();}
   finally{btn.disabled=false;}
 });
 if(location.hash==='#upl')tab('upl');
