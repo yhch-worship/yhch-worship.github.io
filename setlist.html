@@ -147,6 +147,24 @@ select.ci.tg{width:auto;max-width:64px;padding:1px 4px;-webkit-appearance:none;a
 .etl{border-top:1px solid #E7EBEF;background:#FFFBEB}
 .etl .in{font-size:12px;color:#92400E;gap:10px}
 .etl .ei{width:420px;max-width:60vw;background:#fff;border-color:#F3E3B5}
+.etk.etb2,.etk.etnew{align-items:flex-start;gap:4px;padding:2px 0}
+.etsel{flex-shrink:0;font:inherit;font-size:11px;font-weight:700;padding:2px 2px;border:0;border-radius:5px;margin:4px 0 0 4px;max-width:76px;cursor:pointer}
+.etnew .etsel{opacity:.55}.etnew:focus-within .etsel,.etnew .etsel:focus{opacity:1}
+.etx{flex-shrink:0;border:0;background:none;color:#98A2AD;font-size:15px;line-height:1;padding:6px 6px 0;cursor:pointer}.etx:hover{color:#B42318}
+.etb.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+#etSide{position:fixed;top:0;right:0;bottom:0;width:40vw;max-width:720px;z-index:30;background:var(--bg);border-left:1px solid var(--line);overflow:auto;padding:12px 14px 24px;box-sizing:border-box}
+body.hasside #app{margin-right:min(40vw,720px)}
+#etSide .esl{font-size:12px;color:var(--sub);letter-spacing:.15em;margin:10px 0 6px}
+#etSide .eschart{max-height:62vh;overflow:auto;margin-bottom:6px;border:1px solid var(--line);background:#fff}#etSide .eschart .cimg img{margin:0}
+#etSide .esh{display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:16px}
+#etSide .estabs,#etSide .eschips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;align-items:center}
+#etSide .estabs button,#etSide .eschips button{font:inherit;font-size:13px;padding:5px 10px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+#etSide .estabs button.on,#etSide .eschips button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+#etSide .eschips a{font-size:13px;margin-left:auto}
+#etSide .esvid{position:relative;padding-top:56.25%;background:#000}#etSide .esvid iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+#etSide .cimg img{width:100%;display:block;margin-bottom:8px;background:#fff}
+#etSide .esfr iframe{width:100%;height:60vh;border:0;background:#fff}
+@media (max-width:899px){#etSide{display:none}body.hasside #app{margin-right:0}}
 @media (max-width:560px){.ett{--c0:86px}.etw{margin:0;border-radius:0;border-left:0;border-right:0}}
 /* 樂譜並排：平板橫放、電腦左右兩欄；直放、手機用「曲序／樂譜」切換鈕；樂譜區的高度由 fitChart() 依實際螢幕算，字級放大也不會超出畫面 */
 .cvsw{display:none}
@@ -260,7 +278,8 @@ async function reloadSvc(){const id=S.svc.service.聚會ID;delete CACHE[id];S.sv
 function prefetch(){if(!S.services)return;const t=today();S.services.filter(s=>s.date>=t).sort((a,b)=>a.date<b.date?-1:1).slice(0,3).forEach(s=>{if(!CACHE[s.id])fetchSvc(s.id).catch(()=>{});});}
 
 /* ========= 畫面 ========= */
-function render(){
+function render(){try{renderMain();}finally{const had=document.body.classList.contains('hasside');syncSide();if(had!==document.body.classList.contains('hasside')&&typeof grow==='function')grow();}}
+function renderMain(){
   const app=$('#app');
   if(S.view!=='song')S._sk=null;
   if(S.view==='list')app.innerHTML=viewList();
@@ -290,7 +309,7 @@ function viewList(){
 function viewSvc(){
   const d=S.svc,s=d.service,E=S.edit;
   const inp=(tab,id,f,v,ph,st)=>`<input class="f" data-tab="${tab}" data-id="${esc(id)}" data-field="${f}" value="${esc(v)}" placeholder="${esc(ph||'')}" style="${st||''}">`;
-  let h=topBar(fmtDate(s.日期)+' '+s.類型,'toList',true)+'<div class="wrap'+(E?' wide':'')+'">';
+  let h=topBar(fmtDate(s.日期)+' '+s.類型,E?'toggleEdit':'toList',true)+'<div class="wrap'+(E?' wide':'')+'">';
   h+=`<div class="sec"><div class="card">${E?`<div class="row" style="flex-wrap:wrap">${inp('聚會',s.聚會ID,'日期',s.日期,'yyyy-mm-dd','flex:1 1 130px')}${inp('聚會',s.聚會ID,'類型',s.類型,'類型','flex:1 1 110px')}${inp('聚會',s.聚會ID,'團別',s.團別,'團別','flex:0 1 80px')}<select class="f" data-tab="聚會" data-id="${esc(s.聚會ID)}" data-field="狀態" style="flex:0 1 90px">${['草稿','定稿'].map(x=>`<option ${x===s.狀態?'selected':''}>${x}</option>`).join('')}</select></div><div style="margin-top:8px">${inp('聚會',s.聚會ID,'備註',s.備註,'備註')}</div>`
    :`<div class="svchead"><div class="svct"><div style="font-size:22px;font-weight:700">${esc(s.類型)}${s.團別&&s.團別!=='OPEN'?'・'+esc(s.團別)+' 團':''} ${s.狀態==='草稿'?'<span class="badge w">草稿</span>':''}</div><div class="muted">${esc(s.日期)}・${d.items.length} 首${s.備註?'・'+esc(s.備註):''}</div></div><div class="svcact"><button data-act="toggleEdit">編輯曲序總表</button>${d.items.length?'<button data-act="share">分享曲序</button>':''}</div></div>`}</div></div>`;
   // 編制
@@ -506,6 +525,12 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
   case 'toList':S.view='list';if(!S.services){render();S.services=await run('listServices');LS.set('list',S.services);}go('list');prefetch();break;
   case 'toSvc':clearInterval(metT);S.metro=false;go('svc');break;
   case 'openSong':go('song',{idx:+ds.i});break;
+  case 'etSide':{const i=+ds.i,it=S.svc.items[i];if(!it)break;
+    if(window.innerWidth<900){if(ds.k==='chart')S.chartOpen=true;go('song',{idx:i});break;}
+    const q=it.q.曲序ID;S.etSide=S.etSide&&S.etSide.qid===q?null:{qid:q};render();break;}
+  case 'etSideX':S.etSide=null;render();break;
+  case 'etSideVid':if(S.etSide){S.etSide.v=ds.id;syncSide();}break;
+  case 'etSideChart':if(S.etSide){S.chartSel[S.etSide.qid]=+ds.i;syncSide();}break;
   case 'share':shareSvc();break;
   case 'delSvc':delSvc();break;
   case 'prev':S.idx--;S.loopA=S.loopB=null;clearInterval(loopT);go('song');break;
@@ -625,16 +650,22 @@ function etHtml(d){
   const minW=110+40+150+200+150+150+56+66;
   const fi=(tab,id,f,v,ph,cls)=>`<input class="ei ${cls||''}" data-tab="${tab}" data-id="${esc(id)}" data-field="${f}" data-col="${f}" data-key="${esc(id)}|${f}" value="${esc(v)}" placeholder="${esc(ph||'')}">`;
   const head=`<div class="etr eth" style="${tpl}"><div>段落</div><div>小節</div><div>和弦</div>${cols.map(c=>`<div>${esc(c)}</div>`).join('')}<div>時間</div><div></div></div>`;
-  const cell=(p,c)=>{const ns=p.notes.filter(n=>etColOf(n)===c&&(n.樂器===c||String(n.內容||'').trim()));
+  const ETO=instList().filter(x=>x!=='全部'&&x!=='Vocal'&&x!=='音控');
+  const tgs=i=>{const c=TAG_COLOR[i]||['#2A3542','#E6EDF3'];return `background:${c[0]};color:${c[1]}`;};
+  const bandCell=p=>{const ns=p.notes.filter(n=>etColOf(n)==='樂團');
+    const row=n=>`<div class="etk etb2"><select class="etsel" style="${tgs(n.樂器)}" data-tab="提醒" data-id="${esc(n.提醒ID)}" data-field="樂器" tabindex="-1">${[...new Set(['樂團',...ETO,n.樂器])].map(o=>`<option ${o===n.樂器?'selected':''}>${esc(o)}</option>`).join('')}</select><textarea class="ec" rows="1" data-col="n:樂團" data-key="${esc(p.段落ID)}|n:樂團|${esc(n.提醒ID)}" data-pid="${esc(p.段落ID)}" data-inst="${esc(n.樂器)}" data-nid="${esc(n.提醒ID)}">${esc(n.內容)}</textarea><button class="etx" tabindex="-1" data-act="del" data-tab="提醒" data-id="${esc(n.提醒ID)}" aria-label="刪除這則提醒">×</button></div>`;
+    const blank=`<div class="etk etnew"><select class="etsel etnewsel" style="${tgs('樂團')}" tabindex="-1" aria-label="這則提醒給哪個樂器">${['樂團',...ETO].map(o=>`<option>${esc(o)}</option>`).join('')}</select><textarea class="ec" rows="1" data-col="n:樂團" data-key="${esc(p.段落ID)}|n:樂團|new" data-pid="${esc(p.段落ID)}" data-inst="樂團" placeholder="${ns.length?'＋ 再加一則':''}"></textarea></div>`;
+    return `<div class="etn">${ns.map(row).join('')}${blank}</div>`;};
+  const cell=(p,c)=>{if(c==='樂團')return bandCell(p);const ns=p.notes.filter(n=>etColOf(n)===c&&(n.樂器===c||String(n.內容||'').trim()));
     const ta=n=>`<div class="etk">${n&&n.樂器&&n.樂器!==c?`<span class="etg">${esc(n.樂器)}</span>`:''}<textarea class="ec" rows="1" data-col="n:${esc(c)}" data-key="${esc(p.段落ID)}|n:${esc(c)}|${esc(n?n.提醒ID:'')}" data-pid="${esc(p.段落ID)}" data-inst="${esc(c)}"${n?` data-nid="${esc(n.提醒ID)}"`:''}>${esc(n?n.內容:'')}</textarea></div>`;
     return `<div class="etn">${ns.length?ns.map(ta).join(''):ta(null)}</div>`;};
   let h=`<div class="sec"><div class="row" style="flex-wrap:wrap;gap:8px;margin-bottom:8px"><div class="h2 grow" style="margin:0">整場流程表</div></div>
-  <div class="muted" style="margin-bottom:8px">點格子直接打字，離開格子就存。Enter 跳到下一列，Shift+Enter 在格子裡換行。把格子清空，就是刪掉那則提醒。樂團格裡有「鼓」「KB」標籤的，是寫給那個樂器的。</div></div>
+  <div class="muted" style="margin-bottom:8px">點格子直接打字，離開格子就存。Enter 跳到下一列，Shift+Enter 在格子裡換行。把格子清空，就是刪掉那則提醒。樂團格每則提醒前面可以選樂器（樂團、鼓、KB…），最下面那格打字就是新增一則。</div></div>
   <div class="etw" id="et"><div class="ett" style="min-width:${minW}px">`;
   d.items.forEach((it,i)=>{const q=it.q,nx=d.items[i+1];
     h+=`<div class="ets"><div class="in"><span class="num">${i+1}</span><button class="etname" data-act="openSong" data-i="${i}" title="打開排練模式">${esc(it.song.歌名)}</button>
       <label>調 ${fi('曲序',q.曲序ID,'調性',q.調性,'調','eh')}</label><label>♩ ${fi('曲序',q.曲序ID,'速度',q.速度,'速度','eh')}</label>
-      ${it.videos.length?`<button class="etb" data-act="openSong" data-i="${i}">▶ 影片 ${it.videos.length}</button>`:''}${it.charts.length?`<button class="etb" data-act="openSong" data-i="${i}">樂譜 ${it.charts.length}</button>`:''}
+      ${it.videos.length?`<button class="etb ${S.etSide&&S.etSide.qid===q.曲序ID?'on':''}" data-act="etSide" data-i="${i}" data-k="vid">▶ 影片 ${it.videos.length}</button>`:''}${it.charts.length?`<button class="etb ${S.etSide&&S.etSide.qid===q.曲序ID?'on':''}" data-act="etSide" data-i="${i}" data-k="chart">樂譜 ${it.charts.length}</button>`:''}
       <span class="grow"></span><button class="etb" tabindex="-1" data-act="move" data-tab="曲序" data-id="${esc(q.曲序ID)}" data-dir="-1" ${i?'':'disabled'} aria-label="這首往上">↑</button><button class="etb" tabindex="-1" data-act="move" data-tab="曲序" data-id="${esc(q.曲序ID)}" data-dir="1" ${nx?'':'disabled'} aria-label="這首往下">↓</button><button class="etb" tabindex="-1" data-act="del" data-tab="曲序" data-id="${esc(q.曲序ID)}" data-confirm="把〈${esc(it.song.歌名)}〉從這場移除？這首的段落和提醒會一起刪掉（可從修改紀錄還原）">移除</button></div></div>`;
     h+=head;
     it.sections.forEach((p,pi)=>{
@@ -653,6 +684,10 @@ function etHtml(d){
    <div class="row" style="margin-top:8px"><input class="f" id="addKey" placeholder="調性（選填）" style="width:120px"><label class="row grow" style="font-size:14px"><input type="checkbox" id="addCopy" checked> 套用這首歌上次的編排</label><button class="btn p" data-act="addSong">加入</button></div></div></div>`;
   return h;
 }
+/* 樂團格最下面那則：先選樂器再打字 */
+document.addEventListener('change',e=>{const el=e.target;if(!el||!el.classList||!el.classList.contains('etnewsel'))return;
+  const c=TAG_COLOR[el.value]||['#2A3542','#E6EDF3'];el.style.background=c[0];el.style.color=c[1];
+  const t=el.parentNode.querySelector('textarea');if(t){t.dataset.inst=el.value;t.focus();}});
 /* 提醒格：有就改、空的就新增、清空就刪 */
 document.addEventListener('change',e=>{const el=e.target;if(!el||!el.classList)return;
   if(!el.classList.contains('ec')||el.dataset.tab)return;
@@ -668,6 +703,31 @@ document.addEventListener('keydown',e=>{const el=e.target;if(e.key!=='Enter'||e.
   if(col==='add'){const v=el.value.trim();if(!v)return;const qid=el.dataset.qid;el.value='';optAdd('段落',{曲序ID:qid,段落名:v});return;}
   const all=[...document.querySelectorAll('#et [data-col="'+col+'"]')],i=all.indexOf(el);if(all[i+1])all[i+1].focus();else el.blur();
 });
+
+/* ========= 編輯曲序總表：右邊展開影片／樂譜（平板、電腦；手機照舊進排練模式） ========= */
+/* 放在 #app 外面，表格重畫時影片不會重新載入 */
+function syncSide(){let el=$('#etSide');const w=S.etSide,it=w&&S.view==='svc'&&S.edit&&S.svc&&S.svc.items.find(x=>x.q.曲序ID===w.qid);
+  if(!it){if(el)el.remove();document.body.classList.remove('hasside');if(w&&S.view==='svc'&&!S.edit)S.etSide=null;return;}
+  const vids=it.videos,cs=it.charts;
+  const vcur=vids.find(v=>v.影片ID===w.v)||vids.find(v=>v.影片ID===it.q.本次參考影片)||vids[0];
+  const ci=Math.min(S.chartSel[w.qid]||0,Math.max(cs.length-1,0)),c=cs[ci];
+  const key=[w.qid,vcur?vcur.影片ID:'',c?c.樂譜ID:'',vids.length,cs.length,it.song.歌名].join('|');
+  if(!el){el=document.createElement('div');el.id='etSide';document.body.appendChild(el);}
+  document.body.classList.add('hasside');if(el.dataset.k===key)return;el.dataset.k=key;
+  const i=S.svc.items.indexOf(it);
+  /* 樂譜在上、影片在下 */
+  let h=`<div class="esh"><b class="grow">${i+1}. ${esc(it.song.歌名)}</b><button class="x" data-act="etSideX" aria-label="收起">×</button></div>`;
+  if(c){const emb=chartEmbed(c.連結),pgs=chartPages(c);
+    h+=`<div class="esl">樂譜</div><div class="eschips">${cs.map((x,k)=>`<button class="${k===ci?'on':''}" data-act="etSideChart" data-i="${k}">${esc(x.名稱||'樂譜')}</button>`).join('')}<a href="${esc(safeUrl(c.連結))}" target="_blank" rel="noopener">↗ 新分頁</a></div>`;
+    h+=`<div class="eschart">`+(pgs.length?`<div class="cimg">${pgs.map((u,k)=>`<img src="${esc(u)}" alt="樂譜第 ${k+1} 頁"${k?' loading="lazy"':''} onerror="cimgFail(this)">`).join('')}<iframe data-src="${esc(emb)}" style="display:none" title="樂譜"></iframe></div>`
+      :emb?`<div class="cfr esfr"><iframe src="${esc(emb)}" allow="autoplay" title="樂譜"></iframe></div>`:`<div class="muted" style="padding:16px;line-height:1.6">這個連結不能直接顯示在這裡，請按「↗ 新分頁」打開。</div>`)+`</div>`;}
+  else h+=`<div class="esl">樂譜</div><div class="muted" style="margin-bottom:12px">這首還沒有樂譜</div>`;
+  if(vcur){const id=vidId(vcur.連結);
+    h+=`<div class="esl">參考影片</div><div class="eschips">${vids.map(v=>`<button class="${v===vcur?'on':''}" data-act="etSideVid" data-id="${esc(v.影片ID)}">${esc(v.標題||'參考影片')}${v.影片ID===it.q.本次參考影片?'・本次':''}</button>`).join('')}</div>`;
+    h+=id?`<div class="esvid"><iframe src="https://www.youtube.com/embed/${id.v?esc(id.v)+'?':'videoseries?list='+esc(id.list)+'&'}rel=0&playsinline=1" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen title="參考影片"></iframe></div>`
+      :`<div class="muted" style="padding:12px">這個連結無法嵌入，<a href="${esc(safeUrl(vcur.連結))}" target="_blank" rel="noopener">在 YouTube 開啟</a></div>`;}
+  else h+=`<div class="esl">參考影片</div><div class="muted">這首還沒有參考影片</div>`;
+  el.innerHTML=h;}
 
 /* ========= 樂譜並排 ========= */
 /* 雲端硬碟（含 Google 文件）的連結轉成可嵌入的預覽網址；其他網站不一定能嵌，就只給「新分頁」 */
