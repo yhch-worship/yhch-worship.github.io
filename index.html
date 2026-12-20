@@ -42,6 +42,8 @@ a{color:inherit;text-decoration:none}
 .btn:disabled{opacity:.5}
 .dv{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
 .dv:first-child{border-top:0}
+.dvmsg{font-size:14px;color:#B3261E;padding:0 0 8px;line-height:1.6}
+.btn.warn{border-color:#B3261E;color:#B3261E}
 summary{list-style:none}summary::-webkit-details-marker{display:none}
 </style>
 <link rel="stylesheet" href="theme.css?v=20261207d">
@@ -124,12 +126,19 @@ function loadDevices(){
   }).catch(()=>{});
 }
 $('dev').addEventListener('click',e=>{
+  /* 不用 confirm()/alert()：LINE 等內建瀏覽器、或瀏覽器勾了「不要再顯示對話框」時，它們會直接被略過，看起來就像按了沒反應 */
+  const say=(el,msg)=>{const row=el.closest('.dv');let n=row.nextElementSibling;if(!n||!n.classList.contains('dvmsg')){n=document.createElement('div');n.className='dvmsg';row.after(n);}n.textContent=msg;};
+  const err=er=>String(er&&er.message||er).replace(/^[A-Z_]+：/,'');
   const t=e.target.closest('button[data-on],button[data-off]');
-  if(t){t.disabled=true;const on=!!t.dataset.on;call('setDevice',on?t.dataset.on:t.dataset.off,on).then(loadDevices,er=>{t.disabled=false;alert(String(er&&er.message||er).replace(/^[A-Z_]+：/,''));});return;}
+  if(t){t.disabled=true;const on=!!t.dataset.on;call('setDevice',on?t.dataset.on:t.dataset.off,on).then(loadDevices,er=>{t.disabled=false;say(t,err(er));});return;}
   const b=e.target.closest('button[data-rm]');if(!b)return;
-  if(!confirm(b.dataset.me?'移掉這台的話，這台會登出，之後要再點一次個人連結才能用。確定嗎？':'確定移掉這台裝置？那台會馬上不能用。'))return;
-  b.disabled=true;
-  call('removeDevice',b.dataset.rm).then(()=>{if(b.dataset.me){try{localStorage.removeItem('yh|t');}catch(e){}location.reload();}else loadDevices();},()=>{b.disabled=false;});
+  if(!b.dataset.sure){   /* 第一次按：在這一列問清楚，再按一次才移掉 */
+    b.dataset.sure=1;b.textContent='確定移掉';b.classList.add('warn');
+    say(b,b.dataset.me?'移掉這台的話，這台會登出，之後要再點一次個人連結才能用。確定的話再按一次「確定移掉」。':'移掉後那台會馬上不能用。確定的話再按一次「確定移掉」。');
+    return;
+  }
+  b.disabled=true;b.textContent='移除中…';
+  call('removeDevice',b.dataset.rm).then(()=>{if(b.dataset.me){try{localStorage.removeItem('yh|t');}catch(e){}location.reload();}else loadDevices();},er=>{b.disabled=false;b.textContent='確定移掉';say(b,'移不掉：'+err(er));});
 });
 
 /* iPhone／iPad：加到主畫面（主畫面的 App 跟 Safari 分開記，要先拿一張一次性的票帶過去） */
