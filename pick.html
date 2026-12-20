@@ -374,7 +374,7 @@ function viewSong(s){
     ${s.alias?`<div class="muted" style="margin-top:8px">別名：${esc(s.alias)}</div>`:''}${s.note?`<div style="margin-top:8px;font-size:14px;line-height:1.6;white-space:pre-wrap">${esc(s.note)}</div>`:''}</div></div>`;
   const media=`<div><div class="h2">影片・樂譜</div><div class="card"><div id="yt">${ytHtml(s)}</div>
     ${s.c.length?`<div class="links">${s.c.map(c=>`<a class="res" href="${esc(safeUrl(c.u))}" target="_blank" rel="noopener"><span class="grow">${esc(c.t||'樂譜')}</span>↗</a>`).join('')}</div>`:'<div class="muted" style="margin-top:8px">還沒有樂譜</div>'}</div></div>`;
-  const hist=`<div><div class="h2">過去曲序（新→舊，點一場看整場）</div><div id="hist">${histHtml(s)}</div></div>`;
+  const hist=`<div><div class="h2">過去曲序</div><div id="hist">${histHtml(s)}</div></div>`;
   return h+`<div class="sec"><div class="grid sg">${media}${hist}</div></div>`;
 }
 /* YouTube 先放縮圖，按了才載入（手機省流量，也不會在別處更新時被重載） */
