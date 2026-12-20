@@ -63,6 +63,8 @@ a.ch{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 12px;b
 .vw .vb img{display:block;width:100%;max-width:1100px;height:auto;margin:0 auto}
 .vw .vb img+img{border-top:6px solid #D5DBE1}
 body.vwo{overflow:hidden}
+.uplink{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);font-size:15px}
+.uplink .uparr{font-size:18px}
 </style>
 <link rel="stylesheet" href="theme.css?v=20261207d">
 </head>
@@ -196,21 +198,7 @@ function renderSong(){
       <select class="f" data-ci="${esc(c.id)}"><option value="">未分類</option>${INST.map(i=>`<option${instOf(c)===i?' selected':''}>${esc(i)}</option>`).join('')}</select>
       <button class="btn s del" data-del="${esc(c.id)}">刪除</button></div>`).join('')||'<div class="muted">還沒有樂譜</div>'}</div>
   </div>
-  <div class="card">
-    <b>上傳樂譜</b>
-    <div class="row wr" style="gap:8px">
-      <div style="flex:1 1 140px"><div class="lab">樂器</div><select class="f" id="nInst">${INST.map(i=>`<option>${esc(i)}</option>`).join('')}</select></div>
-      <div style="flex:0 1 110px"><div class="lab">調性（可不填）</div><input class="f" id="nKey" placeholder="例如 G" autocomplete="off"></div>
-    </div>
-    <div class="lab">名稱（可不填，例如：副歌改編、簡化版）</div><input class="f" id="nName" autocomplete="off">
-    <div class="lab">檔案：PDF 一份，或照片（可以一次選多張，選的順序就是頁序）</div>
-    <input class="f" type="file" id="nFile" accept="application/pdf,.pdf,image/*" multiple style="height:auto;padding:8px">
-    <div class="muted" id="upMsg" style="margin-top:6px"></div>
-    <button class="btn p" id="up" style="margin-top:10px;width:100%">上傳</button>
-    <details style="margin-top:12px"><summary class="muted" style="cursor:pointer">其他方式：貼雲端硬碟連結</summary>
-      <div class="lab">連結（https 開頭）</div><input class="f" id="nUrl" placeholder="貼上連結" autocomplete="off">
-      <button class="btn" id="add" style="margin-top:8px;width:100%">用連結加入</button>
-    </details>
+  <a class="card uplink" href="${esc(BASE+'charts.html?up='+encodeURIComponent(s.id)+'#upl')}"><span class="grow">要加這首的樂譜？到「上傳譜」上傳檔案或貼雲端硬碟連結</span><span class="uparr">→</span></a>
   </div>`;
   document.getElementById('back').onclick=backToList;
   const field=(id,key,col)=>{const el=document.getElementById(id);el.onchange=async()=>{const v=el.value.trim();if(v===s[key])return;const old=s[key];s[key]=v;save();try{await run('updateField','歌曲',s.id,col,v);toast('已存檔');}catch(e){s[key]=old;el.value=old;save();}};};
@@ -219,15 +207,6 @@ function renderSong(){
   document.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{
     if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='確定刪除？';setTimeout(()=>{if(b.isConnected){b.dataset.sure='';b.textContent='刪除';}},3000);return;}
     b.disabled=true;await run('deleteRow','樂譜',b.dataset.del);s.charts=s.charts.filter(x=>x.id!==b.dataset.del);save();toast('已刪除（可從修改紀錄還原）');renderSong();});
-  document.getElementById('add').onclick=async()=>{
-    const url=document.getElementById('nUrl').value.trim();
-    if(!/^https:\/\/\S+$/i.test(url)){toast('請貼上完整的連結（https 開頭）',true);return;}
-    const b=document.getElementById('add');b.disabled=true;
-    const inst=document.getElementById('nInst').value,name=document.getElementById('nName').value.trim()||document.getElementById('nKey').value.trim()||'樂譜';
-    try{const o=await run('addRow','樂譜',{歌曲ID:s.id,名稱:name,連結:url,樂器:inst});s.charts.push({id:o.樂譜ID,name:o.名稱,url:o.連結,inst:o.樂器,by:o.加入者,at:o.加入時間});save();toast('已加入');renderSong();}
-    catch(e){b.disabled=false;}
-  };
-  document.getElementById('up').onclick=()=>uploadChart(s);
 }
 
 /* ---------- 上傳樂譜 ---------- */
