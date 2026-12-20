@@ -68,12 +68,23 @@ button{cursor:pointer}
 .files{font-size:13px;color:var(--sub);margin-top:6px;line-height:1.6}
 .ugo{display:block;width:100%;height:52px;margin-top:22px;border:0;background:var(--ink);color:#fff;font-size:16px;letter-spacing:.12em}
 .ugo:disabled{opacity:.4;cursor:default}
+.ugo[hidden]{display:none}
 .umsg{font-size:14px;color:var(--sub);margin-top:10px;min-height:20px}
 .done{border:1px solid var(--ink);background:#fff;padding:16px;margin-top:4px}
 .done b{font-weight:500}
 .done .ch{padding-top:12px}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#141414;color:#fff;padding:10px 16px;font-size:14px;z-index:20;max-width:90%}
 .toast.err{background:var(--red)}
+.chk{border:1px solid var(--ink);background:#fff;padding:16px;margin-top:22px}
+.chk b{font-weight:500;display:block;margin-bottom:8px;line-height:1.6}
+.chkrow{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid #EEEEEA}
+.chkrow.hl .grow1{font-weight:500}
+.chkrow.hl{background:#F6F3EA;margin:0 -16px;padding:10px 16px}
+.grow1{flex:1;min-width:0;font-size:15px}
+.grow1 small{display:block;color:var(--sub);font-size:12px;margin-top:2px}
+.cb{height:36px;padding:0 12px;border:1px solid var(--ink);background:#fff;color:var(--ink);font-size:14px;text-decoration:none;display:inline-flex;align-items:center;white-space:nowrap;border-radius:0}
+.chkbtn{display:flex;flex-direction:column;align-items:center;gap:12px;margin-top:14px}
+.ugo2{display:block;width:100%;height:50px;border:0;background:var(--ink);color:#fff;font-size:15px;letter-spacing:.08em}
 .sec{margin:26px 2px 4px;font-size:13px;color:var(--sub);letter-spacing:.06em}
 .sec:first-child{margin-top:18px}
 .ch .vl{height:38px;padding:0 14px;border:1px solid var(--ink);background:#fff;color:var(--ink);font-size:14px;border-radius:0;white-space:nowrap}
@@ -115,6 +126,7 @@ body.vwo{overflow:hidden}
     <label class="filebtn"><input type="file" id="uFile" accept="application/pdf,.pdf,image/*" multiple hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M4 16v4h16v-4"/></svg>選 PDF 或照片（手機可以直接拍）</label>
     <div class="files" id="uFiles"></div>
     <button class="ugo" id="uGo">上傳</button>
+    <div id="uCheck"></div>
     <div class="umsg" id="uMsg"></div>
     <div id="uDone"></div>
   </section>
@@ -376,6 +388,33 @@ async function pdfPages(file,msg){
     await pg.render({canvasContext:g,viewport:v}).promise;out.push(await b64(await toJpg(c,.82)));pg.cleanup();}
   doc.destroy();return out;
 }
+/* 上傳前先確認：新歌→歌單裡有沒有很像的歌；現有的歌→已經有哪些譜。沒什麼要看的就直接上傳 */
+function confirmUp(){return new Promise(done=>{
+  const box=document.getElementById('uCheck'),go=document.getElementById('uGo');
+  const fin=v=>{box.innerHTML='';go.hidden=false;done(v);};
+  let h='';
+  if(!U.song){
+    const q=norm(U.newName);
+    const like=SONGS.map(x=>({s:x,score:Math.max(...songNames(x).map(n=>sim(q,n)))})).filter(o=>o.score>=.4).sort((a,b)=>b.score-a.score).slice(0,5);
+    if(!like.length)return done(true);
+    h=`<div class="chk"><b>歌單裡有名字很像的歌，是同一首嗎？</b>
+      ${like.map(o=>`<div class="chkrow"><div class="grow1">${esc(o.s.name)}<small>${[o.s.unit,o.s.charts.length?o.s.charts.length+' 份譜':'還沒有譜'].filter(Boolean).map(esc).join('・')}</small></div><button class="cb" data-same="${esc(o.s.id)}">是這首</button></div>`).join('')}
+      <div class="chkbtn"><button class="ugo2" id="cNew">都不是，新增「${esc(U.newName)}」</button><button class="lnk" id="cNo">先不要上傳</button></div></div>`;
+  }else{
+    const cs=U.song.charts;if(!cs.length)return done(true);
+    const same=cs.filter(c=>instOf(c)===U.inst);
+    h=`<div class="chk"><b>「${esc(U.song.name)}」已經有 ${cs.length} 份譜${same.length?`，其中 ${same.length} 份是${esc(U.inst)}`:''}</b>
+      ${cs.map(c=>`<div class="chkrow${instOf(c)===U.inst?' hl':''}"><div class="grow1">${esc(instOf(c))}${c.name&&c.name!=='樂譜'?'・'+esc(c.name):''}${c.by?`<small>${esc(c.by)} 上傳</small>`:''}</div><a class="cb" href="${esc(openUrl(c))}" target="_blank" rel="noopener">看一下 ↗</a></div>`).join('')}
+      <div class="chkbtn"><button class="ugo2" id="cYes">這是不同的譜，上傳</button><button class="lnk" id="cNo">已經有了，不用傳</button></div></div>`;
+  }
+  box.innerHTML=h;go.hidden=true;box.scrollIntoView({behavior:'smooth',block:'start'});
+  box.querySelectorAll('[data-same]').forEach(b=>b.onclick=()=>{U.song=SONGS.find(x=>x.id===b.dataset.same);U.newName='';renderUp();box.innerHTML='';go.hidden=false;
+    /* 換成現有的歌之後，再看一次這首已經有哪些譜 */
+    confirmUp().then(done);});
+  const y=document.getElementById('cYes');if(y)y.onclick=()=>fin(true);
+  const n=document.getElementById('cNew');if(n)n.onclick=()=>fin(true);
+  document.getElementById('cNo').onclick=()=>fin(false);
+});}
 document.getElementById('uGo').addEventListener('click',async()=>{
   const files=[...document.getElementById('uFile').files],btn=document.getElementById('uGo'),box=document.getElementById('uMsg');
   const msg=t=>{box.textContent=t;};
@@ -386,6 +425,7 @@ document.getElementById('uGo').addEventListener('click',async()=>{
   if(imgs.some(f=>f.type&&!/^image\//.test(f.type))){toast('只能傳 PDF 或照片',true);return;}
   if(imgs.length>MAX_PAGES){toast('照片一次最多 '+MAX_PAGES+' 張',true);return;}
   if(pdfs.length&&pdfs[0].size>MAX_PDF){toast('PDF 太大（最多 15MB）',true);return;}
+  if(!await confirmUp())return;
   btn.disabled=true;document.getElementById('uDone').innerHTML='';
   try{
     const req={songId:'',inst:U.inst,key:document.getElementById('uKey').value.trim(),name:document.getElementById('uName').value.trim(),pdf:'',pages:[]};
