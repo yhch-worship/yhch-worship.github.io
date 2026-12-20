@@ -345,7 +345,7 @@ function softRender(){const a=document.activeElement;
 function render(){
   const app=$('#app');
   let h=`<div class="bar"><div class="in">${YH_HOME()}<div class="t">選歌</div>${YH_NAV('pick')}</div>
-  <div class="tabs"><button class="${P.tab==='search'?'on':''}" data-act="tab" data-v="search">查歌</button><button class="${P.tab==='draft'?'on':''}" data-act="tab" data-v="draft">曲序草稿${P.d.items.length?'（'+P.d.items.length+'）':''}</button></div></div><div class="wrap">`;
+  <div class="tabs"><button class="${P.tab==='search'?'on':''}" data-act="tab" data-v="search">查唱過的歌</button><button class="${P.tab==='draft'?'on':''}" data-act="tab" data-v="draft">曲序草稿${P.d.items.length?'（'+P.d.items.length+'）':''}</button></div></div><div class="wrap">`;
   if(!P.data)h+='<div class="loading">載入中…</div>';
   else if(P.tab==='search')h+=`<div class="sec"><div class="row"><input id="q" class="f big" placeholder="輸入歌名（例如：主我神、不停讚美）" value="${esc(P.q)}" autocomplete="off">${P.q?'<button class="x" data-act="clearQ" aria-label="清除">×</button>':''}</div></div><div id="res">${viewRes()}</div>`;
   else h+=viewDraft();
