@@ -134,6 +134,7 @@ details.src summary{cursor:pointer;color:var(--sub)}
 .hx{padding:0 2px 12px}
 .links{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .links a{flex:1 1 140px}
+.hdl{border:0;background:none;padding:6px 0 0;margin:0;font-size:14px;color:var(--pri,#0F7C73);letter-spacing:.06em;cursor:pointer}
 /* 12/21 曲序草稿順手版 */
 .dk .kb{cursor:pointer}
 .kpk{padding:0 12px 12px 52px}
@@ -450,7 +451,8 @@ function viewReview(){
   const same=D.date?P.data.services.filter(s=>s.date===D.date):[];
   // 聚會
   h+=`<div class="sec"><div class="card"><div class="row"><div class="grow"><div style="font-size:19px;font-weight:700">${D.date?esc(fmtDate(D.date)):'<span style="color:#B45309">還沒有日期</span>'}</div>
-     <div class="muted" style="font-size:14px;margin-top:2px">${esc(D.type)}${D.team?'・'+esc(teamTxt(D.team)):''}・${tg?'加到已經有的那場':'新建一場'}</div></div><button class="btn" data-act="editHd">${P.editHd?'收起':'改'}</button></div>
+     <div class="muted" style="font-size:14px;margin-top:2px">${esc(D.type)}${D.team?'・'+esc(teamTxt(D.team)):''}・${tg?'加到已經有的那場':'新建一場'}</div>
+     <button class="hdl" data-act="editHd">${P.editHd?'收起 ︿':'改日期・團別 ›'}</button></div></div>
    ${P.editHd||!D.date?`<div class="row wr" style="margin-top:10px"><input class="f" type="date" data-dd="date" value="${esc(D.date)}" style="flex:1 1 150px"><select class="f" data-dd="type" style="flex:1 1 110px">${['主日','OPEN之夜','特別聚會'].map(x=>`<option ${x===D.type?'selected':''}>${x}</option>`).join('')}</select>
      <select class="f" data-dd="team" style="flex:1 1 90px"><option value="">團別</option>${['A','B','C','D','OPEN','混團'].map(x=>`<option ${x===D.team?'selected':''}>${x}</option>`).join('')}</select></div>`:''}
    ${same.length?`<div style="margin-top:8px"><select class="f" data-dd="target"><option value="">新建一場聚會</option>${same.map(s=>`<option value="${esc(s.id)}" ${s.id===D.target?'selected':''}>加到已經有的：${esc(fmtDate(s.date))} ${esc(s.type)}${s.team?'・'+esc(teamTxt(s.team)):''}（${s.items.length} 首）</option>`).join('')}</select></div>`:''}
