@@ -155,7 +155,7 @@ select.ci.tg{width:auto;max-width:64px;padding:1px 4px;-webkit-appearance:none;a
 #etSide{position:fixed;top:0;right:0;bottom:0;width:40vw;max-width:720px;z-index:30;background:var(--bg);border-left:1px solid var(--line);overflow:auto;padding:12px 14px 24px;box-sizing:border-box}
 body.hasside #app{margin-right:min(40vw,720px)}
 #etSide .esl{font-size:12px;color:var(--sub);letter-spacing:.15em;margin:10px 0 6px}
-#etSide .eschart{max-height:62vh;overflow:auto;margin-bottom:6px;border:1px solid var(--line);background:#fff}#etSide .eschart .cimg img{margin:0}
+#etSide .eschart{max-height:62vh;}#etSide.only .eschart{max-height:none;}#etSide .eschart{overflow:auto;margin-bottom:6px;border:1px solid var(--line);background:#fff}#etSide .eschart .cimg img{margin:0}
 #etSide .esh{display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:16px}
 #etSide .estabs,#etSide .eschips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;align-items:center}
 #etSide .estabs button,#etSide .eschips button{font:inherit;font-size:13px;padding:5px 10px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
@@ -527,7 +527,8 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
   case 'openSong':go('song',{idx:+ds.i});break;
   case 'etSide':{const i=+ds.i,it=S.svc.items[i];if(!it)break;
     if(window.innerWidth<900){if(ds.k==='chart')S.chartOpen=true;go('song',{idx:i});break;}
-    const q=it.q.曲序ID;S.etSide=S.etSide&&S.etSide.qid===q?null:{qid:q};render();break;}
+    const q=it.q.曲序ID,k=ds.k;if(!S.etSide||S.etSide.qid!==q)S.etSide={qid:q,vid:false,chart:false};
+    S.etSide[k]=!S.etSide[k];if(!S.etSide.vid&&!S.etSide.chart)S.etSide=null;render();break;}
   case 'etSideX':S.etSide=null;render();break;
   case 'etSideVid':if(S.etSide){S.etSide.v=ds.id;syncSide();}break;
   case 'etSideChart':if(S.etSide){S.chartSel[S.etSide.qid]=+ds.i;syncSide();}break;
@@ -665,7 +666,7 @@ function etHtml(d){
   d.items.forEach((it,i)=>{const q=it.q,nx=d.items[i+1];
     h+=`<div class="ets"><div class="in"><span class="num">${i+1}</span><button class="etname" data-act="openSong" data-i="${i}" title="打開排練模式">${esc(it.song.歌名)}</button>
       <label>調 ${fi('曲序',q.曲序ID,'調性',q.調性,'調','eh')}</label><label>♩ ${fi('曲序',q.曲序ID,'速度',q.速度,'速度','eh')}</label>
-      ${it.videos.length?`<button class="etb ${S.etSide&&S.etSide.qid===q.曲序ID?'on':''}" data-act="etSide" data-i="${i}" data-k="vid">▶ 影片 ${it.videos.length}</button>`:''}${it.charts.length?`<button class="etb ${S.etSide&&S.etSide.qid===q.曲序ID?'on':''}" data-act="etSide" data-i="${i}" data-k="chart">樂譜 ${it.charts.length}</button>`:''}
+      ${it.videos.length?`<button class="etb ${S.etSide&&S.etSide.qid===q.曲序ID&&S.etSide.vid?'on':''}" data-act="etSide" data-i="${i}" data-k="vid">▶ 影片 ${it.videos.length}</button>`:''}${it.charts.length?`<button class="etb ${S.etSide&&S.etSide.qid===q.曲序ID&&S.etSide.chart?'on':''}" data-act="etSide" data-i="${i}" data-k="chart">樂譜 ${it.charts.length}</button>`:''}
       <span class="grow"></span><button class="etb" tabindex="-1" data-act="move" data-tab="曲序" data-id="${esc(q.曲序ID)}" data-dir="-1" ${i?'':'disabled'} aria-label="這首往上">↑</button><button class="etb" tabindex="-1" data-act="move" data-tab="曲序" data-id="${esc(q.曲序ID)}" data-dir="1" ${nx?'':'disabled'} aria-label="這首往下">↓</button><button class="etb" tabindex="-1" data-act="del" data-tab="曲序" data-id="${esc(q.曲序ID)}" data-confirm="把〈${esc(it.song.歌名)}〉從這場移除？這首的段落和提醒會一起刪掉（可從修改紀錄還原）">移除</button></div></div>`;
     h+=head;
     it.sections.forEach((p,pi)=>{
@@ -711,23 +712,21 @@ function syncSide(){let el=$('#etSide');const w=S.etSide,it=w&&S.view==='svc'&&S
   const vids=it.videos,cs=it.charts;
   const vcur=vids.find(v=>v.影片ID===w.v)||vids.find(v=>v.影片ID===it.q.本次參考影片)||vids[0];
   const ci=Math.min(S.chartSel[w.qid]||0,Math.max(cs.length-1,0)),c=cs[ci];
-  const key=[w.qid,vcur?vcur.影片ID:'',c?c.樂譜ID:'',vids.length,cs.length,it.song.歌名].join('|');
+  const key=[w.qid,w.chart?1:0,w.vid?1:0,vcur?vcur.影片ID:'',c?c.樂譜ID:'',vids.length,cs.length,it.song.歌名].join('|');
   if(!el){el=document.createElement('div');el.id='etSide';document.body.appendChild(el);}
   document.body.classList.add('hasside');if(el.dataset.k===key)return;el.dataset.k=key;
   const i=S.svc.items.indexOf(it);
   /* 樂譜在上、影片在下 */
   let h=`<div class="esh"><b class="grow">${i+1}. ${esc(it.song.歌名)}</b><button class="x" data-act="etSideX" aria-label="收起">×</button></div>`;
-  if(c){const emb=chartEmbed(c.連結),pgs=chartPages(c);
+  if(!w.chart);else if(c){const emb=chartEmbed(c.連結),pgs=chartPages(c);
     h+=`<div class="esl">樂譜</div><div class="eschips">${cs.map((x,k)=>`<button class="${k===ci?'on':''}" data-act="etSideChart" data-i="${k}">${esc(x.名稱||'樂譜')}</button>`).join('')}<a href="${esc(safeUrl(c.連結))}" target="_blank" rel="noopener">↗ 新分頁</a></div>`;
     h+=`<div class="eschart">`+(pgs.length?`<div class="cimg">${pgs.map((u,k)=>`<img src="${esc(u)}" alt="樂譜第 ${k+1} 頁"${k?' loading="lazy"':''} onerror="cimgFail(this)">`).join('')}<iframe data-src="${esc(emb)}" style="display:none" title="樂譜"></iframe></div>`
       :emb?`<div class="cfr esfr"><iframe src="${esc(emb)}" allow="autoplay" title="樂譜"></iframe></div>`:`<div class="muted" style="padding:16px;line-height:1.6">這個連結不能直接顯示在這裡，請按「↗ 新分頁」打開。</div>`)+`</div>`;}
-  else h+=`<div class="esl">樂譜</div><div class="muted" style="margin-bottom:12px">這首還沒有樂譜</div>`;
-  if(vcur){const id=vidId(vcur.連結);
+  if(!w.vid);else if(vcur){const id=vidId(vcur.連結);
     h+=`<div class="esl">參考影片</div><div class="eschips">${vids.map(v=>`<button class="${v===vcur?'on':''}" data-act="etSideVid" data-id="${esc(v.影片ID)}">${esc(v.標題||'參考影片')}${v.影片ID===it.q.本次參考影片?'・本次':''}</button>`).join('')}</div>`;
     h+=id?`<div class="esvid"><iframe src="https://www.youtube.com/embed/${id.v?esc(id.v)+'?':'videoseries?list='+esc(id.list)+'&'}rel=0&playsinline=1" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen title="參考影片"></iframe></div>`
       :`<div class="muted" style="padding:12px">這個連結無法嵌入，<a href="${esc(safeUrl(vcur.連結))}" target="_blank" rel="noopener">在 YouTube 開啟</a></div>`;}
-  else h+=`<div class="esl">參考影片</div><div class="muted">這首還沒有參考影片</div>`;
-  el.innerHTML=h;}
+  el.className=w.chart&&w.vid?'':'only';el.innerHTML=h;}
 
 /* ========= 樂譜並排 ========= */
 /* 雲端硬碟（含 Google 文件）的連結轉成可嵌入的預覽網址；其他網站不一定能嵌，就只給「新分頁」 */
