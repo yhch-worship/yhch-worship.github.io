@@ -506,7 +506,7 @@ function rowHtml(it,i){
       <input class="f" style="margin-top:6px" data-sug="${it.uid}" placeholder="打字找歌；歌庫沒有就打新歌名" autocomplete="off"><div class="sugs" data-for="${it.uid}"></div></div>`;}
   if(open){
     h+=`<div class="dx">`;
-    if(s)h+=`<div class="muted">${s.count?`用過 ${s.count} 次・上次 ${esc(s.last||s.next)} ${esc(s.lastKey)} 調${s.lastTempo?'・♩'+s.lastTempo:''}`:'歌庫裡有，但還沒在聚會唱過'}　<a href="#" data-act="song" data-id="${esc(s.id)}">看歌曲</a></div>`;
+    if(s)h+=`<div class="muted">${s.count?`上次 ${esc(fmtShort(s.last||s.next))} ${esc(s.lastKey)} 調${s.lastTempo?'・♩'+s.lastTempo:''}`:'歌庫裡有，但還沒在聚會唱過'}　<a href="#" data-act="song" data-id="${esc(s.id)}">看歌曲</a></div>`;
     h+=`<div class="row wr" style="margin-top:8px"><label class="row" style="font-size:14px">調 <input class="f" data-di="key" data-u="${it.uid}" value="${esc(it.key)}" placeholder="${esc(s&&s.lastKey?s.lastKey:'調')}" style="width:76px"></label><label class="row" style="font-size:14px">速度 <input class="f" data-di="tempo" data-u="${it.uid}" value="${esc(it.tempo||'')}" placeholder="${esc(s&&s.lastTempo?s.lastTempo:'♩')}" inputmode="numeric" style="width:70px"></label>
       ${s?`<label class="row" style="font-size:13px;flex-basis:100%"><input type="checkbox" data-di="copy" data-u="${it.uid}" ${it.copy?'checked':''}> 套用上次的編排（和弦自動轉調）</label>`:''}</div>`;
     vids.forEach((id,k)=>{const t=k?(it.ytT||{})[id]:it.ytTitle;
@@ -557,7 +557,7 @@ document.addEventListener('keydown',e=>{
   else if(el.dataset&&el.dataset.sug){const b=document.querySelector('.sugs[data-for="'+el.dataset.sug+'"] .sug');if(b){e.preventDefault();b.click();}}
 });
 function sugHtml(v){v=v.trim();if(!v)return '';
-  return bestMatches(v,SONGS,6).map(x=>`<button class="sug" data-act="sug" data-id="${esc(x.s.id)}"><span class="grow">${esc(x.s.name)}</span><span class="muted">${x.s.count?'用過 '+x.s.count+' 次':''}</span></button>`).join('')
+  return bestMatches(v,SONGS,6).map(x=>`<button class="sug" data-act="sug" data-id="${esc(x.s.id)}"><span class="grow">${esc(x.s.name)}</span><span class="muted">${x.s.last?'上次 '+esc(fmtShort(x.s.last)):''}</span></button>`).join('')
     +(findByName(v)?'':`<button class="sug new" data-act="sugNew" data-name="${esc(v)}"><span class="grow">＋ 新增新歌〈${esc(v)}〉</span><span class="muted">歌庫沒有</span></button>`);}
 document.addEventListener('change',e=>{const el=e.target,ds=el.dataset;
   if(ds.dd){P.d[ds.dd]=el.value;if(ds.dd==='date')P.d.target='';saveDraft();render();return;}
