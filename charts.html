@@ -78,9 +78,6 @@ button{cursor:pointer}
 div.done{border:1.5px solid #2F6B3F;background:#EEF5EF}
 div.done b{color:#1F4A2B;font-size:17px}
 .filebtn.has svg{display:none}
-.orlink{margin-top:10px;font-size:14px}
-.orlink .uin{margin-top:8px}
-.uin.ok{border:1.5px solid #2F6B3F;background:#EEF5EF}
 .umsg{font-size:14px;color:var(--sub);margin-top:10px;min-height:20px}
 .done{border:1px solid var(--ink);background:#fff;padding:16px;margin-top:4px}
 .done b{font-weight:500}
@@ -136,9 +133,6 @@ body.vwo{overflow:hidden}
     <div class="ulab">檔案：PDF 一份，或照片（可以一次選多張，選的順序就是頁序）</div>
     <label class="filebtn" id="uFileLbl"><input type="file" id="uFile" accept="application/pdf,.pdf,image/*" multiple hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M4 16v4h16v-4"/></svg><span id="uFileTxt">選 PDF 或照片（手機可以直接拍）</span></label>
     <div class="files" id="uFiles"></div>
-    <div class="orlink"><button class="lnk" id="uLinkT">或貼雲端硬碟連結</button>
-      <div id="uLinkBox" hidden><input class="uin" id="uUrl" type="url" inputmode="url" placeholder="貼上 https:// 開頭的連結" autocomplete="off">
-      <div class="files">雲端硬碟請把分享設成「知道連結的人都能查看」，大家才打得開。用連結加的譜沒有「看譜」，只能開原檔。</div></div></div>
     <button class="ugo" id="uGo"><span id="uGoTxt">先選歌和檔案</span></button>
     <div id="uCheck"></div>
     <div class="umsg" id="uMsg"></div>
@@ -380,21 +374,12 @@ function showFiles(){const f=[...document.getElementById('uFile').files];
   document.getElementById('uFileLbl').classList.toggle('has',!!f.length);
   document.getElementById('uFileTxt').textContent=f.length?'✓ 已選 '+(f.length>1?f.length+' 張：':'')+f.map(x=>x.name).join('、')+'（點這裡可以換）':'選 PDF 或照片（手機可以直接拍）';
   document.getElementById('uFiles').textContent='';upState();}
-document.getElementById('uFile').addEventListener('change',()=>{document.getElementById('uDone').innerHTML='';
-  if(document.getElementById('uFile').files.length){const i=document.getElementById('uUrl');i.value='';i.classList.remove('ok');}showFiles();});
+document.getElementById('uFile').addEventListener('change',()=>{document.getElementById('uDone').innerHTML='';showFiles();});
 /* 上傳鈕：還缺東西＝灰色並說缺什麼；都好了＝黑色並寫要傳什麼 */
-const linkVal=()=>{const i=document.getElementById('uUrl');return i?i.value.trim():'';};
-const linkOk=()=>/^https:\/\/\S+$/i.test(linkVal());
-document.getElementById('uLinkT').addEventListener('click',()=>{const b=document.getElementById('uLinkBox');b.hidden=!b.hidden;if(!b.hidden)document.getElementById('uUrl').focus();});
-/* 檔案和連結只能擇一：貼了連結就清掉選的檔案，反之亦然 */
-document.getElementById('uUrl').addEventListener('input',()=>{const i=document.getElementById('uUrl');
-  if(i.value.trim()&&document.getElementById('uFile').files.length){document.getElementById('uFile').value='';showFiles();}
-  i.classList.toggle('ok',linkOk());document.getElementById('uDone').innerHTML='';upState();});
 function upState(){const b=document.getElementById('uGo');if(b.classList.contains('busy'))return;
-  const isLink=!document.getElementById('uFile').files.length&&linkOk();
-  const hasSong=!!(U.song||U.newName),hasFile=document.getElementById('uFile').files.length>0||isLink;
+  const hasSong=!!(U.song||U.newName),hasFile=document.getElementById('uFile').files.length>0;
   b.classList.toggle('ready',hasSong&&hasFile);
-  document.getElementById('uGoTxt').textContent=!hasSong&&!hasFile?'先選歌和檔案':!hasSong?'還要選是哪一首歌':!hasFile?'還要選檔案或貼連結':(isLink?'用連結加入「':'上傳「')+(U.song?U.song.name:U.newName)+'」的'+U.inst+(U.inst==='和弦譜'?'':'譜');}
+  document.getElementById('uGoTxt').textContent=!hasSong&&!hasFile?'先選歌和檔案':!hasSong?'還要選是哪一首歌':!hasFile?'還要選檔案':'上傳「'+(U.song?U.song.name:U.newName)+'」的'+U.inst+(U.inst==='和弦譜'?'':'譜');}
 
 /* PDF：先把每頁轉成圖（網站看譜用），原檔也一起存；照片：縮到 2000px 再傳，多張＝多頁 */
 const MAX_PDF=15*1024*1024,MAX_PAGES=30;
@@ -454,8 +439,7 @@ document.getElementById('uGo').addEventListener('click',async()=>{
   const files=[...document.getElementById('uFile').files],btn=document.getElementById('uGo');
   const msg=(t,p,slow)=>{if(!t)return;document.getElementById('uGoTxt').textContent=t;if(p!=null){btn.style.setProperty('--t',slow?'25s':'.3s');btn.style.setProperty('--p',p);}};
   if(!U.song&&!U.newName){toast('請先選是哪一首歌',true);return;}
-  const link=!files.length&&linkOk()?linkVal():'';
-  if(!files.length&&!link){toast(linkVal()?'連結要是 https 開頭的完整網址':'請先選檔案或貼連結',true);return;}
+  if(!files.length){toast('請先選檔案',true);return;}
   const pdfs=files.filter(f=>/pdf$/i.test(f.type)||/\.pdf$/i.test(f.name)),imgs=files.filter(f=>!pdfs.includes(f));
   if(pdfs.length&&files.length>1){toast('PDF 一次傳一份；照片可以一次選多張',true);return;}
   if(imgs.some(f=>f.type&&!/^image\//.test(f.type))){toast('只能傳 PDF 或照片',true);return;}
@@ -465,21 +449,17 @@ document.getElementById('uGo').addEventListener('click',async()=>{
   btn.disabled=true;btn.classList.add('busy');btn.style.setProperty('--p',0);document.getElementById('uDone').innerHTML='';
   try{
     const req={songId:'',inst:U.inst,key:document.getElementById('uKey').value.trim(),name:document.getElementById('uName').value.trim(),pdf:'',pages:[]};
-    if(link){}
-    else if(pdfs.length){req.pages=await pdfPages(pdfs[0],msg);msg('準備上傳…',.45);req.pdf=await b64(pdfs[0]);}
+    if(pdfs.length){req.pages=await pdfPages(pdfs[0],msg);msg('準備上傳…',.45);req.pdf=await b64(pdfs[0]);}
     else for(let i=0;i<imgs.length;i++){msg('整理第 '+(i+1)+' / '+imgs.length+' 張…',.4*(i+1)/imgs.length);req.pages.push(await imgPage(imgs[i]));}
     if(!U.song){msg('把新歌加進歌單…',.5);const n=await run('createSong',U.newName);U.song={id:n.歌曲ID,name:n.歌名,alias:n.別名||'',unit:'',album:'',count:0,last:'',keys:[],charts:[]};SONGS.push(U.song);U.newName='';}
     req.songId=U.song.id;
-    let o;
-    if(link){msg('加入中…',.6);setTimeout(()=>msg('加入中…',.95,1),50);
-      o=await run('addRow','樂譜',{歌曲ID:U.song.id,名稱:req.name||req.key||'樂譜',連結:link,樂器:req.inst});}
-    else{msg('上傳中，請稍等（大約 10～30 秒）…',.55);setTimeout(()=>msg('上傳中，請稍等（大約 10～30 秒）…',.95,1),50);
-      o=await run('uploadChart',req);}
+    msg('上傳中，請稍等（大約 10～30 秒）…',.55);setTimeout(()=>msg('上傳中，請稍等（大約 10～30 秒）…',.95,1),50);
+    const o=await run('uploadChart',req);
     const c={id:o.樂譜ID,name:o.名稱,url:o.連結,inst:o.樂器,pages:o.頁面,by:o.加入者,at:o.加入時間};
     U.song.charts.push(c);try{localStorage.setItem('yh|charts',JSON.stringify(SONGS));}catch(e){}
-    document.getElementById('uFile').value='';document.getElementById('uName').value='';{const i=document.getElementById('uUrl');i.value='';i.classList.remove('ok');}
+    document.getElementById('uFile').value='';document.getElementById('uName').value='';
     const d=dlUrl(c);
-    document.getElementById('uDone').innerHTML=`<div class="done"><b>✓ ${link?'已加入':'上傳完成'}：${esc(U.song.name)}・${esc(instOf(c))}</b>${o.待整理?'<div class="files">先放在「待整理」，之後會有人整理。</div>':''}
+    document.getElementById('uDone').innerHTML=`<div class="done"><b>✓ 上傳完成：${esc(U.song.name)}・${esc(instOf(c))}</b>${o.待整理?'<div class="files">先放在「待整理」，之後會有人整理。</div>':''}
       <div class="ch"><a class="dl" href="${esc(openUrl(c))}" target="_blank" rel="noopener">下載 ↓</a></div>
       <div class="files" style="margin-top:12px"><button class="lnk" id="uMore">同一首再傳一份</button>　<button class="lnk" id="uNext">傳另一首</button></div></div>`;
     document.getElementById('uMore').onclick=()=>{document.getElementById('uDone').innerHTML='';};

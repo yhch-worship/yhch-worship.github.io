@@ -198,7 +198,7 @@ function renderSong(){
       <select class="f" data-ci="${esc(c.id)}"><option value="">未分類</option>${INST.map(i=>`<option${instOf(c)===i?' selected':''}>${esc(i)}</option>`).join('')}</select>
       <button class="btn s del" data-del="${esc(c.id)}">刪除</button></div>`).join('')||'<div class="muted">還沒有樂譜</div>'}</div>
   </div>
-  <a class="card uplink" href="${esc(BASE+'charts.html?up='+encodeURIComponent(s.id)+'#upl')}"><span class="grow">要加這首的樂譜？到「上傳譜」上傳檔案或貼雲端硬碟連結</span><span class="uparr">→</span></a>
+  <a class="card uplink" href="${esc(BASE+'charts.html?up='+encodeURIComponent(s.id)+'#upl')}"><span class="grow">要加這首的樂譜？到「上傳譜」上傳 PDF 或照片</span><span class="uparr">→</span></a>
   </div>`;
   document.getElementById('back').onclick=backToList;
   const field=(id,key,col)=>{const el=document.getElementById(id);el.onchange=async()=>{const v=el.value.trim();if(v===s[key])return;const old=s[key];s[key]=v;save();try{await run('updateField','歌曲',s.id,col,v);toast('已存檔');}catch(e){s[key]=old;el.value=old;save();}};};
