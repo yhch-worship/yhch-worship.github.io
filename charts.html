@@ -116,10 +116,9 @@ body.vwo{overflow:hidden}
   <div class="seg" role="tablist"><button data-tab="find" class="on" role="tab">找譜</button><button data-tab="upl" role="tab">上傳譜</button></div>
   <section id="tFind">
   <form class="ask" id="f" autocomplete="off">
-    <input id="q" type="search" enterkeyhint="search" placeholder="想找什麼譜？用一句話說就好" aria-label="找譜">
+    <input id="q" type="search" enterkeyhint="search" placeholder="想找什麼譜？用說就好" aria-label="找譜">
     <button type="submit" aria-label="找"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
   </form>
-  <div class="hint" id="hint">例如：<button class="ex">奇異恩典的吉他譜</button>、<button class="ex">讚美之泉 G 調 鋼琴</button>、<button class="ex">最近常唱的和弦譜</button>、<button class="ex">我心旋律、這一生最美的祝福</button></div>
   <div id="out"></div>
   </section>
   <section id="tUpl" hidden>
@@ -295,7 +294,7 @@ let FOCUS=new URLSearchParams(location.search).get('song')||'';
 function render(){
   const q=document.getElementById('q').value.trim(),out=document.getElementById('out');
   if(q)FOCUS='';
-  document.getElementById('hint').style.display=q||FOCUS?'none':'';
+  
   if(!SONGS){out.innerHTML=q||FOCUS?'<div class="loading">歌單載入中…</div>':'';return;}
   if(!q){
     const x=FOCUS&&SONGS.find(o=>o.id===FOCUS);
