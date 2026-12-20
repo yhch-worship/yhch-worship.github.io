@@ -247,7 +247,7 @@ function songRow(r,inst){const s=r.s;
   const sub=[s.unit,s.album,s.count?`唱過 ${s.count} 次`:'還沒唱過',(s.keys||[]).length?'常用 '+s.keys.join('、'):''].filter(Boolean).map(esc).join('・');
   const cs=r.charts.map(c=>{const n=pagesOf(c).length,d=dlUrl(c),lb=`${esc(instOf(c))}${c.name&&c.name!=='樂譜'?'・'+esc(c.name):''}${n>1?`<small>${n} 頁</small>`:''}`;
     return `<div class="ch"><div class="lb">${lb}</div>${n?`<button class="vl" data-cid="${esc(c.id)}">看譜</button>`:''}
-    <a class="dl" href="${esc(d||openUrl(c))}" target="_blank" rel="noopener">下載 ↓</a></div>`;}).join('');
+    <a class="dl" href="${esc(openUrl(c))}" target="_blank" rel="noopener">下載 ↓</a></div>`;}).join('');
   return `<div class="song"><div class="nm">${esc(s.name)}</div>${sub?`<div class="sub">${sub}</div>`:''}${cs||`<div class="none">這首還沒有${inst.length?inst.join('、'):''}譜。<button class="lnk" data-up="${esc(s.id)}" data-inst="${esc(inst.length===1?inst[0]:'')}">去上傳</button></div>`}</div>`;}
 function bindOut(out){
   out.querySelectorAll('[data-up]').forEach(b=>b.addEventListener('click',()=>{const x=SONGS.find(o=>o.id===b.dataset.up);if(!x)return;U.song=x;U.newName='';if(b.dataset.inst)U.inst=b.dataset.inst;tab('upl');}));
@@ -396,7 +396,7 @@ document.getElementById('uGo').addEventListener('click',async()=>{
     msg('');document.getElementById('uFile').value='';document.getElementById('uFiles').textContent='';document.getElementById('uName').value='';
     const d=dlUrl(c);
     document.getElementById('uDone').innerHTML=`<div class="done"><b>已上傳：${esc(U.song.name)}・${esc(instOf(c))}</b>${o.待整理?'<div class="files">先放在「待整理」，之後會有人整理。</div>':''}
-      <div class="ch"><a class="dl" href="${esc(d||openUrl(c))}" target="_blank" rel="noopener">下載 ↓</a></div>
+      <div class="ch"><a class="dl" href="${esc(openUrl(c))}" target="_blank" rel="noopener">下載 ↓</a></div>
       <div class="files" style="margin-top:12px"><button class="lnk" id="uMore">同一首再傳一份</button>　<button class="lnk" id="uNext">傳另一首</button></div></div>`;
     document.getElementById('uMore').onclick=()=>{document.getElementById('uDone').innerHTML='';};
     document.getElementById('uNext').onclick=()=>{document.getElementById('uDone').innerHTML='';U.song=null;renderUp();};
