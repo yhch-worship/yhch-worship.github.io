@@ -134,6 +134,7 @@ details.src summary{cursor:pointer;color:var(--sub)}
 .hx{padding:0 2px 12px}
 .links{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .links a{flex:1 1 140px}
+.tgq{margin-top:12px;padding-top:12px;border-top:1px dashed var(--line)}
 .hdl{border:0;background:none;padding:6px 0 0;margin:0;font-size:14px;color:var(--pri,#0F7C73);letter-spacing:.06em;cursor:pointer}
 /* 12/21 曲序草稿順手版 */
 .dk .kb{cursor:pointer}
@@ -447,15 +448,16 @@ function viewPaste(){
 }
 function viewReview(){
   const D=P.d,t=today();let h='';
-  const tg=D.target&&P.data.services.find(s=>s.id===D.target);
   const same=D.date?P.data.services.filter(s=>s.date===D.date):[];
+  if(!D.targetSet){const m=same.find(x=>D.team?x.team===D.team:x.type===D.type),v=m?m.id:'';if(D.target!==v){D.target=v;saveDraft();}}
+  const tg=D.target&&P.data.services.find(s=>s.id===D.target);
   // 聚會
   h+=`<div class="sec"><div class="card"><div class="row"><div class="grow"><div style="font-size:19px;font-weight:700">${D.date?esc(fmtDate(D.date)):'<span style="color:#B45309">還沒有日期</span>'}</div>
      <div class="muted" style="font-size:14px;margin-top:2px">${esc(D.type)}${D.team?'・'+esc(teamTxt(D.team)):''}・${tg?'加到已經有的那場':'新建一場'}</div>
      <button class="hdl" data-act="editHd">${P.editHd?'收起 ︿':'改日期・團別 ›'}</button></div></div>
    ${P.editHd||!D.date?`<div class="row wr" style="margin-top:10px"><input class="f" type="date" data-dd="date" value="${esc(D.date)}" style="flex:1 1 150px"><select class="f" data-dd="type" style="flex:1 1 110px">${['主日','OPEN之夜','特別聚會'].map(x=>`<option ${x===D.type?'selected':''}>${x}</option>`).join('')}</select>
      <select class="f" data-dd="team" style="flex:1 1 90px"><option value="">團別</option>${['A','B','C','D','OPEN','混團'].map(x=>`<option ${x===D.team?'selected':''}>${x}</option>`).join('')}</select></div>`:''}
-   ${same.length?`<div style="margin-top:8px"><select class="f" data-dd="target"><option value="">新建一場聚會</option>${same.map(s=>`<option value="${esc(s.id)}" ${s.id===D.target?'selected':''}>加到已經有的：${esc(fmtDate(s.date))} ${esc(s.type)}${s.team?'・'+esc(teamTxt(s.team)):''}（${s.items.length} 首）</option>`).join('')}</select></div>`:''}
+   ${same.length?`<div class="tgq"><div class="muted" style="font-size:14px">${esc(fmtDate(D.date))} 已經有${same.length>1?' '+same.length+' 場':''}：</div><div class="chips" style="gap:6px;margin-top:6px">${same.map(x=>`<button class="chip ${x.id===D.target?'on':''}" data-act="tgt" data-v="${esc(x.id)}">加進${esc(x.type)}${x.team&&x.team!=='OPEN'?'・'+esc(teamTxt(x.team)):''}（${x.items.length} 首）</button>`).join('')}<button class="chip ${D.target?'':'on'}" data-act="tgt" data-v="">另外新建一場</button></div></div>`:''}
    ${D.date&&D.date<t?'<div class="muted" style="margin-top:6px;color:#B45309">這個日期已經過了</div>':''}</div>`;
   // 摘要
   const okN=D.items.filter(it=>SONG[it.songId]).length,newN=D.items.filter(it=>!SONG[it.songId]&&it.isNew&&it.name).length,
@@ -562,7 +564,7 @@ function sugHtml(v){v=v.trim();if(!v)return '';
   return bestMatches(v,SONGS,6).map(x=>`<button class="sug" data-act="sug" data-id="${esc(x.s.id)}"><span class="grow">${esc(x.s.name)}</span><span class="muted">${x.s.last?'上次 '+esc(fmtShort(x.s.last)):''}</span></button>`).join('')
     +(findByName(v)?'':`<button class="sug new" data-act="sugNew" data-name="${esc(v)}"><span class="grow">＋ 新增新歌〈${esc(v)}〉</span><span class="muted">歌庫沒有</span></button>`);}
 document.addEventListener('change',e=>{const el=e.target,ds=el.dataset;
-  if(ds.dd){P.d[ds.dd]=el.value;if(ds.dd==='date')P.d.target='';saveDraft();render();return;}
+  if(ds.dd){P.d[ds.dd]=el.value;P.d.targetSet=false;saveDraft();render();return;}
   if(ds.di){const it=itemOf(ds.u);if(!it)return;it[ds.di]=el.type==='checkbox'?el.checked:normKey(el.value);saveDraft();render();return;}
 });
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b||b.disabled)return;const a=b.dataset.act,ds=b.dataset;
@@ -587,6 +589,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
   case 'blank':P.d.step='review';saveDraft();render();window.scrollTo(0,0);setTimeout(()=>{const a=$('#addName');if(a)a.focus();},50);break;
   case 'exp':if(e.target.closest('a,input,button:not([data-act="exp"])'))break;P.open[ds.u]=!P.open[ds.u];render();break;
   case 'editHd':P.editHd=!P.editHd;render();break;
+  case 'tgt':P.d.target=ds.v;P.d.targetSet=true;saveDraft();render();break;
   case 'kp':P.kp=P.kp===ds.u?null:ds.u;render();break;
   case 'setk':{const it=itemOf(ds.u);if(it){it.key=ds.k;saveDraft();}P.kp=null;render();break;}
   case 'srcT':P.srcOpen=!P.srcOpen;break;
@@ -621,8 +624,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
 function applyParsed(r,txt){
   const D=P.d;D.text=txt;D.items=r.items.map(it=>Object.assign(it,{uid:uid()}));D.lines=r.lines;D.step='review';P.open={};P.editHd=false;
   if(r.date)D.date=r.date;if(r.type)D.type=r.type;if(r.team)D.team=r.team;
-  D.target='';
-  if(D.date){const ex=P.data.services.find(s=>s.date===D.date&&D.team&&s.team===D.team&&!s.items.length);if(ex)D.target=ex.id;}
+  D.target='';D.targetSet=false;
   saveDraft();render();window.scrollTo(0,0);
   const miss=D.items.filter(x=>!x.songId&&!x.needTitle).length,yt=D.items.reduce((n,x)=>n+(x.yt?1+(x.yts||[]).length:0),0);
   toast(`整理出 ${D.items.length} 首`+(yt?`、${yt} 支影片`:'')+(miss?`，${miss} 首要你確認`:''));
