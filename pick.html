@@ -134,7 +134,6 @@ details.src summary{cursor:pointer;color:var(--sub)}
 .hx{padding:0 2px 12px}
 .links{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .links a{flex:1 1 140px}
-.tabs button{white-space:nowrap}.tsm{font-size:12px;letter-spacing:0;margin-left:2px}
 .tgq{margin-top:12px;padding-top:12px;border-top:1px dashed var(--line)}
 .hdl{border:0;background:none;padding:6px 0 0;margin:0;font-size:14px;color:var(--pri,#0F7C73);letter-spacing:.06em;cursor:pointer}
 /* 12/21 曲序草稿順手版 */
@@ -348,7 +347,7 @@ function softRender(){const a=document.activeElement;
 function render(){
   const app=$('#app');
   let h=`<div class="bar"><div class="in">${YH_HOME()}<div class="t">選歌</div>${YH_NAV('pick')}</div>
-  <div class="tabs"><button class="${P.tab==='search'?'on':''}" data-act="tab" data-v="search">查唱過的歌</button><button class="${P.tab==='draft'?'on':''}" data-act="tab" data-v="draft">曲序草稿<small class="tsm">(領會MD用)</small>${P.d.items.length?' '+P.d.items.length:''}</button></div></div><div class="wrap">`;
+  <div class="tabs"><button class="${P.tab==='search'?'on':''}" data-act="tab" data-v="search">查唱過的歌</button><button class="${P.tab==='draft'?'on':''}" data-act="tab" data-v="draft">曲序草稿${P.d.items.length?'（'+P.d.items.length+'）':''}</button></div></div><div class="wrap">`;
   if(!P.data)h+='<div class="loading">載入中…</div>';
   else if(P.tab==='search')h+=`<div class="sec"><div class="row"><input id="q" class="f big" placeholder="輸入歌名（例如：主我神、不停讚美）" value="${esc(P.q)}" autocomplete="off">${P.q?'<button class="x" data-act="clearQ" aria-label="清除">×</button>':''}</div></div><div id="res">${viewRes()}</div>`;
   else h+=viewDraft();
@@ -585,7 +584,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
   case 'toDraft':{const s=SONG[ds.id];if(!s)break;
     if(P.d.items.some(x=>x.songId===s.id)){toast('〈'+s.name+'〉已經在草稿裡');break;}
     addSong(s,'');toast('已加進草稿（第 '+P.d.items.length+' 首）');
-    if(P.song)render();else{renderRes();const t=document.querySelector('.tabs button[data-v="draft"]');if(t)t.innerHTML='曲序草稿<small class="tsm">(領會MD用)</small> '+P.d.items.length;}break;}
+    if(P.song)render();else{renderRes();const t=document.querySelector('.tabs button[data-v="draft"]');if(t)t.textContent='曲序草稿（'+P.d.items.length+'）';}break;}
   case 'step':P.d.step=ds.v;saveDraft();render();window.scrollTo(0,0);break;
   case 'blank':P.d.step='review';saveDraft();render();window.scrollTo(0,0);setTimeout(()=>{const a=$('#addName');if(a)a.focus();},50);break;
   case 'exp':if(e.target.closest('a,input,button:not([data-act="exp"])'))break;P.open[ds.u]=!P.open[ds.u];render();break;
