@@ -164,7 +164,11 @@ body.hasside #app{margin-right:min(40vw,720px)}
 #etSide .esvid{position:relative;padding-top:56.25%;background:#000}#etSide .esvid iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 #etSide .cimg img{width:100%;display:block;margin-bottom:8px;background:#fff}
 #etSide .esfr iframe{width:100%;height:60vh;border:0;background:#fff}
-@media (max-width:899px){#etSide{display:none}body.hasside #app{margin-right:0}}
+@media (max-width:899px){body.hasside #app{margin-right:0}body.hasside{overflow:hidden}
+  #etSide{left:0;width:100vw;max-width:none;z-index:60;padding:0 14px calc(24px + env(safe-area-inset-bottom))}
+  #etSide .esh{position:sticky;top:0;z-index:2;background:var(--bg);margin:0 -14px 8px;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;border-bottom:1px solid var(--line)}
+  #etSide .esh .x{min-width:44px;min-height:44px;font-size:22px}
+  #etSide .eschart{max-height:none}}
 @media (max-width:560px){.ett{--c0:86px}.etw{margin:0;border-radius:0;border-left:0;border-right:0}}
 /* 樂譜並排：平板橫放、電腦左右兩欄；直放、手機用「曲序／樂譜」切換鈕；樂譜區的高度由 fitChart() 依實際螢幕算，字級放大也不會超出畫面 */
 .cvsw{display:none}
@@ -542,9 +546,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
     clearInterval(metT);S.metro=false;S.edit=false;S.tbl=false;S.etSide=null;go('svc');break;}   /* 排練模式按 ← 一律回到聚會頁 */
   case 'openSong':go('song',{idx:+ds.i});break;
   case 'etSide':{const i=+ds.i,it=S.svc.items[i];if(!it)break;
-    if(window.innerWidth<900){   /* 手機：直接開新分頁看樂譜／影片，不跳到排練模式 */
-      const x=ds.k==='chart'?it.charts[0]:(it.videos.find(v=>v.影片ID===it.q.本次參考影片)||it.videos[0]);
-      if(x&&x.連結)window.open(safeUrl(x.連結),'_blank','noopener');break;}
+    if(window.innerWidth<900){S.etSide={qid:it.q.曲序ID,vid:ds.k==='vid',chart:ds.k==='chart'};render();break;}   /* 手機：同一頁跳出全螢幕視窗，按 × 回總表 */
     const q=it.q.曲序ID,k=ds.k;if(!S.etSide||S.etSide.qid!==q)S.etSide={qid:q,vid:false,chart:false};
     S.etSide[k]=!S.etSide[k];if(!S.etSide.vid&&!S.etSide.chart)S.etSide=null;render();break;}
   case 'etSideX':S.etSide=null;render();break;
