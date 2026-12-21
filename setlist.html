@@ -339,12 +339,12 @@ function viewSvc(){
   if(E)h+=`<div class="card" style="margin-top:12px"><div class="h2">加一首歌</div><input class="f" id="addSong" list="songList" placeholder="輸入歌名搜尋"><datalist id="songList">${(S.songs||[]).map(x=>`<option value="${esc(x.name)}">${x.count?'用過 '+x.count+' 次，最近 '+esc(x.last):'還沒唱過'}</option>`).join('')}</datalist>
    <div class="row" style="margin-top:8px"><input class="f" id="addKey" placeholder="調性（選填）" style="width:120px"><label class="row grow" style="font-size:14px"><input type="checkbox" id="addCopy" checked> 套用這首歌上次的編排</label><button class="btn p" data-act="addSong">加入</button></div></div>`;
   h+='</div>';
-  if(d.items.length)h+=`<div class="sec sharezone"><button class="sharebtn" data-act="share">Line分享曲序</button><div class="muted">手機會跳出分享選單，選 LINE 就好；電腦會先複製文字，到 LINE 貼上。</div></div>`;
+  if(d.items.length)h+=`<div class="sec sharezone"><button class="sharebtn" data-act="share">Line分享曲序</button><div class="muted">手機選 LINE 分享；電腦會複製文字。</div></div>`;
   return h+delZone(s)+'</div>';
 }
 /* 草稿才能整場刪除（定稿的要先改回草稿，避免誤刪） */
 function delZone(s){if(s.狀態!=='草稿')return '';
-  return `<div class="sec delzone"><button class="delbtn" data-act="delSvc">刪除這份草稿</button><div class="muted">整場聚會（歌、段落、提醒、編制）會一起刪掉。只有「草稿」可以刪；已定稿的不會出現這個按鈕。</div></div>`;}
+  return `<div class="sec delzone"><button class="delbtn" data-act="delSvc">刪除這份草稿</button><div class="muted">整場聚會會一起刪掉，只有草稿能刪。</div></div>`;}
 /* 畫面中間的確認框（比瀏覽器的 confirm 清楚） */
 function ask(title,body,okTxt){return new Promise(res=>{const w=document.createElement('div');w.className='ask';
   w.innerHTML=`<div class="box" role="dialog" aria-modal="true"><div class="tt">${title}</div><div class="bd">${body}</div><div class="bt"><button data-k="0">取消</button><button class="go" data-k="1">${okTxt}</button></div></div>`;
