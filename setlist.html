@@ -202,6 +202,10 @@ body.hasside #app{margin-right:min(40vw,720px)}
 .svcact{display:flex;gap:8px;margin-top:10px}
 .h2act{display:flex;align-items:flex-end;justify-content:space-between;gap:8px}.h2act .chip{letter-spacing:.04em;margin-bottom:-2px}.newsvc{margin-top:12px}
 .svchead{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px}.svchead .svct{flex:1 1 auto;min-width:0}.svchead .svcact{margin-top:0;flex:0 0 auto}
+/* 看總表（唯讀）：藏起編輯用的東西 */
+.etro .etadd,.etro .etnew,.etro .eta,.etro .etx,.etro .etb[data-act="move"],.etro .etb[data-act="del"]{display:none}
+.etro .ei,.etro .ec{cursor:default}.etro .etsel{cursor:default;opacity:1;-webkit-appearance:none;appearance:none;background-image:none}
+.etro .etl .ei,.etro .ei.eh{background:transparent;border-color:transparent}.etro .ei.eh{width:auto;max-width:56px;font-weight:700;font-size:15px}
 /* Line分享曲序（聚會頁最下面） */
 .sharezone{margin-top:28px;padding-top:18px;border-top:1px solid var(--line);text-align:center}
 .sharebtn{font:inherit;font-size:15px;min-height:44px;padding:0 18px;border:1px solid #06C755;background:transparent;color:#05A847;cursor:pointer;letter-spacing:.06em}
@@ -235,7 +239,7 @@ body.hasside #app{margin-right:min(40vw,720px)}
 const PICK=ROOT+'?page=pick';
 const HOME=ROOT;
 /* ========= 狀態 ========= */
-const S={me:null,services:null,songs:null,svc:null,view:'list',team:'全部',edit:false,idx:0,shift:{},inst:'全部',curVid:{},showPast:30,aiDraft:{},aiRun:{},etExtra:{},chartOpen:false,chartSel:{}};
+const S={me:null,services:null,songs:null,svc:null,view:'list',team:'全部',edit:false,tbl:false,idx:0,shift:{},inst:'全部',curVid:{},showPast:30,aiDraft:{},aiRun:{},etExtra:{},chartOpen:false,chartSel:{}};
 const ALWAYS=['樂團','全團'];
 const BASE_INST=['鋼琴','KB','吉他','Bass','鼓','Vocal','音控'];
 const POS_OPTS=['主領','Vocal','鋼琴','KB','吉他','AG','EG','Bass','鼓','音控','投影','小提琴','Cajon'];
@@ -315,14 +319,16 @@ function viewList(){
 function viewSvc(){
   const d=S.svc,s=d.service,E=S.edit;
   const inp=(tab,id,f,v,ph,st)=>`<input class="f" data-tab="${tab}" data-id="${esc(id)}" data-field="${f}" value="${esc(v)}" placeholder="${esc(ph||'')}" style="${st||''}">`;
-  let h=topBar(fmtDate(s.日期)+' '+s.類型,E?'toggleEdit':'toList',true)+'<div class="wrap'+(E?' wide':'')+'">';
+  const T=S.tbl||E;   /* 看總表：先用看的，右上角「編輯」才能改（跟排練模式一樣） */
+  let h=topBar(fmtDate(s.日期)+' '+s.類型,E?'toggleEdit':T?'tblX':'toList',!T)+'<div class="wrap'+(T?' wide':'')+'">';
   h+=`<div class="sec"><div class="card">${E?`<div class="row" style="flex-wrap:wrap">${inp('聚會',s.聚會ID,'日期',s.日期,'yyyy-mm-dd','flex:1 1 130px')}${inp('聚會',s.聚會ID,'類型',s.類型,'類型','flex:1 1 110px')}${inp('聚會',s.聚會ID,'團別',s.團別,'團別','flex:0 1 80px')}<select class="f" data-tab="聚會" data-id="${esc(s.聚會ID)}" data-field="狀態" style="flex:0 1 90px">${['草稿','定稿'].map(x=>`<option ${x===s.狀態?'selected':''}>${x}</option>`).join('')}</select></div><div style="margin-top:8px">${inp('聚會',s.聚會ID,'備註',s.備註,'備註')}</div>`
-   :`<div class="svchead"><div class="svct"><div style="font-size:22px;font-weight:700">${esc(s.類型)}${(s.團別&&s.團別!=='OPEN'?'・'+esc(s.團別)+(/^[ABCD]$/.test(s.團別)?' 團':''):'')} ${s.狀態==='草稿'?'<span class="badge w">草稿</span>':''}</div><div class="muted">${esc(s.日期)}・${d.items.length} 首${s.備註?'・'+esc(s.備註):''}</div></div><div class="svcact"><button data-act="toggleEdit">看總表</button>${d.items.length?'<button data-act="openSong" data-i="0">看單曲</button>':''}</div></div>`}</div></div>`;
+   :`<div class="svchead"><div class="svct"><div style="font-size:22px;font-weight:700">${esc(s.類型)}${(s.團別&&s.團別!=='OPEN'?'・'+esc(s.團別)+(/^[ABCD]$/.test(s.團別)?' 團':''):'')} ${s.狀態==='草稿'?'<span class="badge w">草稿</span>':''}</div><div class="muted">${esc(s.日期)}・${d.items.length} 首${s.備註?'・'+esc(s.備註):''}</div></div>${T?'':`<div class="svcact"><button data-act="tblOpen">看總表</button>${d.items.length?'<button data-act="openSong" data-i="0">看單曲</button>':''}</div>`}</div>`}</div></div>`;
   // 編制
   h+=`<div class="sec"><div class="h2">這場的編制與麥克風</div><div class="card">${d.lineup.length?'':'<div class="muted">還沒有填編制</div>'}${d.lineup.map(m=>E?`<div class="row" style="margin-bottom:8px"><input class="f" list="posList" data-tab="編制" data-id="${esc(m.編制ID)}" data-field="位置" value="${esc(m.位置)}" style="flex:0 0 96px"><input class="f grow" data-tab="編制" data-id="${esc(m.編制ID)}" data-field="同工" value="${esc(m.同工)}" placeholder="同工"><input class="f" data-tab="編制" data-id="${esc(m.編制ID)}" data-field="頻道" value="${esc(m.頻道)}" placeholder="頻道" style="flex:0 0 64px"><button class="x" data-act="del" data-tab="編制" data-id="${esc(m.編制ID)}" aria-label="移除">×</button></div>`
    :`<div class="row" style="min-height:32px"><span style="width:72px;font-weight:700;font-size:14px;color:#1E3A8A">${esc(m.位置)}</span><span class="grow">${esc(m.同工)}</span>${m.頻道?`<span class="badge">CH ${esc(m.頻道)}</span>`:''}</div>`).join('')}
    ${E?`<div class="row"><input class="f grow" list="posList" id="newPos" placeholder="位置，例如 吉他 2（AG）"><button class="btn d" data-act="addMember">＋ 加入</button></div><datalist id="posList">${POS_OPTS.map(x=>`<option value="${x}">`).join('')}</datalist>`:''}</div></div>`;
   if(E)return h+etHtml(d)+delZone(s)+'</div>';
+  if(T)return h+etHtml(d,true)+'</div>';
   // 曲序
   h+=`<div class="sec"><div class="h2">整場走向</div>`;
   d.items.forEach((it,i)=>{const q=it.q;
@@ -358,7 +364,7 @@ async function delSvc(){const d=S.svc,s=d.service,id=s.聚會ID;if(s.狀態!=='�
   try{await save('deleteService',id);}catch(_){return;}
   delete CACHE[id];try{localStorage.removeItem('yh|svc|'+id);}catch(e){}
   if(S.services){S.services=S.services.filter(x=>x.id!==id);LS.set('list',S.services);}
-  S.edit=false;S.svc=null;go('list');toast('已刪除這份草稿');
+  S.edit=false;S.tbl=false;S.svc=null;go('list');toast('已刪除這份草稿');
   if(!S.services){S.services=await run('listServices');LS.set('list',S.services);render();}}
 
 function instList(){
@@ -525,10 +531,12 @@ document.addEventListener('change',async e=>{const el=e.target;if(!el.dataset||!
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b||b.disabled)return;const a=b.dataset.act,ds=b.dataset;
   try{switch(a){
   case 'toggleEdit':S.edit=!S.edit;render();break;
+  case 'tblOpen':S.tbl=true;S.edit=false;render();window.scrollTo(0,0);break;
+  case 'tblX':S.tbl=false;S.etSide=null;render();window.scrollTo(0,0);break;
   case 'team':S.team=ds.v;render();break;
   case 'newOpen':S.newOpen=!S.newOpen;render();break;
   case 'more':S.showPast+=30;render();break;
-  case 'openSvc':openSvc(ds.id);break;
+  case 'openSvc':S.tbl=false;openSvc(ds.id);break;
   case 'toList':S.view='list';if(!S.services){render();S.services=await run('listServices');LS.set('list',S.services);}go('list');prefetch();break;
   case 'toSvc':clearInterval(metT);S.metro=false;go('svc');break;
   case 'openSong':go('song',{idx:+ds.i});break;
@@ -553,7 +561,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
   case 'loopX':S.loopA=S.loopB=null;clearInterval(loopT);render();break;
   case 'seek':if(player&&player.seekTo){player.seekTo(+ds.t,true);player.playVideo();}else{S._seek=+ds.t;ytStart();}break;
   case 'ytLoad':ytStart();break;
-  case 'newSvc':{const d=$('#nsDate').value;if(!d){toast('請選日期',true);break;}const s=await save('createService',d,$('#nsType').value,$('#nsTeam').value);S.services=null;S.newOpen=false;S.edit=true;openSvc(s.聚會ID);break;}
+  case 'newSvc':{const d=$('#nsDate').value;if(!d){toast('請選日期',true);break;}const s=await save('createService',d,$('#nsType').value,$('#nsTeam').value);S.services=null;S.newOpen=false;S.edit=true;S.tbl=true;openSvc(s.聚會ID);break;}
   case 'addMember':{const v=$('#newPos').value.trim();if(!v)break;$('#newPos').value='';optAdd('編制',{聚會ID:S.svc.service.聚會ID,位置:v});break;}
   case 'del':if(ds.confirm&&!confirm(ds.confirm))break;localDel(ds.tab,ds.id);render();await save('deleteRow',ds.tab,ds.id).catch(e=>{reloadSvc();throw e;});toast('已刪除');if(ds.tab==='曲序')S.services=null;break;
   case 'move':localMove(ds.tab,ds.id,+ds.dir);render();await save('moveRow',ds.tab,ds.id,+ds.dir).catch(e=>{reloadSvc();throw e;});break;
@@ -652,7 +660,7 @@ const ET_BASE=['樂團','Vocal','音控'],ET_ORDER=['樂團','全團','鼓','KB'
 /* 跟各團流程表一樣只分三欄；鼓、KB 等單一樂器的提醒放在「樂團」格，前面加小標籤 */
 function etCols(){return ET_BASE;}
 const etColOf=n=>n.樂器==='Vocal'||n.樂器==='音控'?n.樂器:'樂團';
-function etHtml(d){
+function etHtml(d,ro){
   const cols=etCols(d),sid=d.service.聚會ID;
   const tpl=`grid-template-columns:var(--c0) 40px minmax(150px,1.1fr) minmax(200px,1.6fr) minmax(150px,1fr) minmax(150px,1fr) 56px 66px`;
   const minW=110+40+150+200+150+150+56+66;
@@ -690,8 +698,15 @@ function etHtml(d){
   h+=`</div></div>`;
   h+=`<div class="sec"><div class="card" style="margin-top:12px"><div class="h2">加一首歌</div><input class="f" id="addSong" list="songList" placeholder="輸入歌名搜尋"><datalist id="songList">${(S.songs||[]).map(x=>`<option value="${esc(x.name)}">${x.count?'用過 '+x.count+' 次，最近 '+esc(x.last):'還沒唱過'}</option>`).join('')}</datalist>
    <div class="row" style="margin-top:8px"><input class="f" id="addKey" placeholder="調性（選填）" style="width:120px"><label class="row grow" style="font-size:14px"><input type="checkbox" id="addCopy" checked> 套用這首歌上次的編排</label><button class="btn p" data-act="addSong">加入</button></div></div></div>`;
+  if(ro)h=etRO(h);
   return h;
 }
+/* 看總表（還沒按編輯）：同一張表，只能看不能改 */
+function etRO(h){
+  h=h.replace(/<div class="sec"><div class="card" style="margin-top:12px"><div class="h2">加一首歌<\/div>[\s\S]*$/,'');
+  h=h.replace('點格子打字，離開就存；清空就刪掉。','要改內容，按右上角「編輯」。');
+  h=h.replace(/<textarea /g,'<textarea readonly tabindex="-1" ').replace(/<input class="ei/g,'<input readonly tabindex="-1" class="ei').replace(/<select /g,'<select disabled ').replace(/placeholder="[^"]*"/g,'');
+  return '<div class="etro">'+h+'</div>';}
 /* 樂團格最下面那則：先選樂器再打字 */
 document.addEventListener('change',e=>{const el=e.target;if(!el||!el.classList||!el.classList.contains('etnewsel'))return;
   const c=TAG_COLOR[el.value]||['#2A3542','#E6EDF3'];el.style.background=c[0];el.style.color=c[1];
