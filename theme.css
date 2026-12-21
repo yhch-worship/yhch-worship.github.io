@@ -121,7 +121,7 @@ html[data-fs="l"] body{zoom:1.15}
 .dark .tg{font-size:13px;border-radius:0}
 .dark .btn,.dark .chip{min-height:44px}
 .dark h1{font-size:32px!important}
-@media(min-width:768px){.tr{grid-template-columns:120px 44px 60px minmax(0,1fr) minmax(0,1fr)}}
+@media(min-width:768px){.tr{grid-template-columns:120px 44px 60px minmax(0,.55fr) minmax(0,1.45fr)}}
 .sel2 #key{grid-column:1 / -1}
 @media(min-width:560px){.sel2{grid-template-columns:repeat(3,1fr)}.sel2 #key{grid-column:auto}}
 .tool{min-height:0}

@@ -82,7 +82,7 @@ input.f,select.f,textarea.f{width:100%;border:1px solid var(--line);border-radiu
 a.res{display:flex;align-items:center;gap:10px;text-decoration:none;background:var(--dk);border-radius:8px;padding:10px 12px;min-height:44px;color:var(--dkink);flex:1;min-width:0}
 /* 段落表格（像試算表，一列一段） */
 .tbl{background:var(--dk2);border-radius:10px;overflow:hidden;border:1px solid #243040}
-.tr{display:grid;grid-template-columns:96px 38px 50px minmax(0,1fr) minmax(0,1fr);border-top:1px solid #243040}
+.tr{display:grid;grid-template-columns:96px 38px 50px minmax(0,.55fr) minmax(0,1.45fr);border-top:1px solid #243040}
 .tr:first-child{border-top:0}
 .tr>div{padding:6px;min-width:0;font-size:13px;line-height:1.45}
 .tr>div+div{border-left:1px solid #1E2833}
@@ -228,9 +228,9 @@ body.hasside #app{margin-right:min(40vw,720px)}
 .svcact button{font:inherit;font-size:13px;font-weight:700;padding:6px 12px;border-radius:16px;border:1px solid var(--line);background:#fff;color:#33414E;cursor:pointer}
 .dark .wrap{padding-bottom:96px}
 .aibox{margin-top:10px;border:1px dashed #8B7CF6;border-radius:10px;padding:10px;background:#1B1830}
-@media (max-width:560px){.tr{grid-template-columns:80px 32px 46px minmax(0,1fr)}.tr>.nc{grid-column:2/-1;border-left:0!important;padding-top:0}.tr.th>.nc{display:none}.tr>.nc:empty{display:none}}
+@media (max-width:560px){.tr{grid-template-columns:80px 34px 46px minmax(0,1fr)}.tr.th>div{white-space:nowrap}.tr>.nc{grid-column:2/-1;border-left:0!important;padding-top:0}.tr.th>.nc{display:none}.tr>.nc:empty{display:none}}
 </style>
-<link rel="stylesheet" href="theme.css?v=20261207d">
+<link rel="stylesheet" href="theme.css?v=20261221a">
 </head>
 <body>
 <div id="app"><div class="loading">載入中…</div></div>
@@ -663,8 +663,8 @@ function etCols(){return ET_BASE;}
 const etColOf=n=>n.樂器==='Vocal'||n.樂器==='音控'?n.樂器:'樂團';
 function etHtml(d,ro){
   const cols=etCols(d),sid=d.service.聚會ID;
-  const tpl=`grid-template-columns:var(--c0) 40px minmax(150px,1.1fr) minmax(200px,1.6fr) minmax(150px,1fr) minmax(150px,1fr) 56px 66px`;
-  const minW=110+40+150+200+150+150+56+66;
+  const tpl=`grid-template-columns:var(--c0) 40px minmax(110px,.7fr) minmax(240px,2fr) minmax(110px,.7fr) minmax(110px,.7fr) 56px 66px`;   /* 和弦窄、樂團寬：樂團看譜上的和弦，這裡只記特殊段落 */
+  const minW=110+40+110+240+110+110+56+66;
   const fi=(tab,id,f,v,ph,cls)=>`<input class="ei ${cls||''}" data-tab="${tab}" data-id="${esc(id)}" data-field="${f}" data-col="${f}" data-key="${esc(id)}|${f}" value="${esc(v)}" placeholder="${esc(ph||'')}">`;
   const head=`<div class="etr eth" style="${tpl}"><div>段落</div><div>小節</div><div>和弦</div>${cols.map(c=>`<div>${esc(c)}</div>`).join('')}<div>時間</div><div></div></div>`;
   const ETO=instList().filter(x=>x!=='全部'&&x!=='Vocal'&&x!=='音控');
@@ -706,7 +706,7 @@ function etHtml(d,ro){
 function etRO(h){
   h=h.replace(/<div class="sec"><div class="card" style="margin-top:12px"><div class="h2">加一首歌<\/div>[\s\S]*$/,'');
   h=h.replace('點格子打字，離開就存；清空就刪掉。','要改內容，按右上角「編輯」。');
-  h=h.replace(/<textarea /g,'<textarea readonly tabindex="-1" ').replace(/<input class="ei/g,'<input readonly tabindex="-1" class="ei').replace(/<select /g,'<select disabled ').replace(/placeholder="[^"]*"/g,'');
+  h=h.replace(/<textarea /g,'<textarea readonly tabindex="-1" ').replace(/<input class="ei/g,'<input readonly tabindex="-1" class="ei').replace(/<select /g,'<select disabled ').replace(/placeholder="[^"]*"/g,'').replace(/ 56px 66px/g,' 56px 0px');   /* 唯讀時最右邊的↑↓×欄不用留位置 */
   return '<div class="etro">'+h+'</div>';}
 /* 樂團格最下面那則：先選樂器再打字 */
 document.addEventListener('change',e=>{const el=e.target;if(!el||!el.classList||!el.classList.contains('etnewsel'))return;
