@@ -203,6 +203,16 @@ body.hasside #app{margin-right:min(40vw,720px)}
 .snav button[disabled]{opacity:.35}
 .snav span{min-width:48px;text-align:center;color:var(--dksub);font-size:13px}
 /* 手機橫放（螢幕很矮）：上方列跟著捲走、按鈕變小，看樂譜時把上方列收起來，留最多高度給譜和段落 */
+@media (max-width:560px){
+ .sec.st{padding-top:8px}.st h1{font-size:23px!important;margin:0 0 2px!important}
+ .kt{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px}.kt .btn{white-space:nowrap}.kt .row{margin-top:0!important}
+ .kt .ktk{flex:0 0 auto}.kt .ktl{display:none}.kt .ktt{flex:1 0 auto;justify-content:flex-end;gap:6px}.kt .ktt .grow{flex:0 1 auto;white-space:nowrap}
+ .kt .keybtn{min-width:38px;height:38px}.kt .keycur{min-width:44px;font-size:22px}
+ .sec.flt{display:flex;align-items:center;gap:8px;padding-top:2px}.flt .fll{margin:0!important;flex:0 0 auto;font-size:12px;width:3.2em;line-height:1.3}
+ .flt .chips{flex:1;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:6px;-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent)}
+ .flt .chips::-webkit-scrollbar{display:none}.flt .chip{flex:0 0 auto;height:34px;padding:0 12px}
+ .sec.stc{padding-top:10px}.stc .stl{display:none}.stc .struct{height:20px}
+}
 @media (orientation:landscape) and (max-height:500px){
  .dark .bar{position:relative;min-height:0;padding:4px 12px}
  .dark .bar > button,body .dark .bar a.yhhome{min-height:34px;height:34px}
@@ -413,17 +423,17 @@ function songParts(){
   const inp=(tab,id,f,v,ph,st)=>`<input class="f" data-tab="${tab}" data-id="${esc(id)}" data-field="${f}" value="${esc(v)}" placeholder="${esc(ph||'')}" style="${st||''}">`;
   const shell=`<div class="dark ${E?'editing':''}">`+topBar(`第 ${S.idx+1} 首 / 共 ${n} 首`,'toSvc')+'<div class="wrap">';
   let h='';
-  h+=`<div class="sec"><h1 style="margin:4px 0 2px;font-size:28px">${esc(it.song.歌名)}</h1><div class="muted">${nx?'下一首：'+esc(nx.song.歌名)+'（'+esc(nx.q.調性||'?')+'）':'最後一首'}</div></div>`;
+  h+=`<div class="sec st"><h1 style="margin:4px 0 2px;font-size:28px">${esc(it.song.歌名)}</h1><div class="muted">${nx?'下一首：'+esc(nx.song.歌名)+'（'+esc(nx.q.調性||'?')+'）':'最後一首'}</div></div>`;
   // 調性
   h+=`<div class="sec"><div class="card">${E?`<div class="row"><span class="muted" style="width:60px">調性</span>${inp('曲序',q.曲序ID,'調性',q.調性,'例如 E 或 Eb-F','flex:1')}<span class="muted" style="width:40px;text-align:right">速度</span>${inp('曲序',q.曲序ID,'速度',q.速度,'BPM','width:80px')}</div><div class="muted" style="margin-top:6px">和弦請用這場的調性（${esc(q.調性||'未填')}）輸入，看的人再自己轉調。</div>`
-   :`<div class="row"><span class="muted grow">調性${q.調性?'（原定 '+esc(q.調性)+'）':''}</span><button class="keybtn" data-act="shift" data-v="-1" aria-label="降半音">−</button><span class="keycur">${esc(key||'?')}</span><button class="keybtn" data-act="shift" data-v="1" aria-label="升半音">＋</button>${sh?'<button class="btn" data-act="shift" data-v="0">原調</button>':''}</div>
-     <div class="row" style="margin-top:10px"><span class="muted grow">速度 ${q.速度?'<b style="color:var(--gold);font-size:16px">'+esc(q.速度)+'</b>':'未填'}</span>${q.速度?`<button class="btn" data-act="metro">${S.metro?'停止節拍器':'節拍器'}</button>`:''}</div>`}</div></div>`;
+   :`<div class="kt"><div class="row ktk"><span class="muted grow ktl">調性${q.調性?'（原定 '+esc(q.調性)+'）':''}</span><button class="keybtn" data-act="shift" data-v="-1" aria-label="降半音">−</button><span class="keycur">${esc(key||'?')}</span><button class="keybtn" data-act="shift" data-v="1" aria-label="升半音">＋</button>${sh?'<button class="btn" data-act="shift" data-v="0">原調</button>':''}</div>
+     <div class="row ktt" style="margin-top:10px"><span class="muted grow">速度 ${q.速度?'<b style="color:var(--gold);font-size:16px">'+esc(q.速度)+'</b>':'未填'}</span>${q.速度?`<button class="btn" data-act="metro">${S.metro?'停止節拍器':'節拍器'}</button>`:''}</div></div>`}</div></div>`;
   // 篩選
-  h+=`<div class="sec"><div class="muted" style="margin-bottom:8px">只看我的提醒</div><div class="chips">${instList().map(x=>`<button class="chip ${S.inst===x?'on':''}" data-act="inst" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div></div>`;
+  h+=`<div class="sec flt"><div class="muted fll" style="margin-bottom:8px">只看我的提醒</div><div class="chips">${instList().map(x=>`<button class="chip ${S.inst===x?'on':''}" data-act="inst" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div></div>`;
   // 結構
   const col=nm=>/^chorus|副/i.test(nm)?'#7FB2FF':/^bridge|橋/i.test(nm)?'#F29CC8':/^inter|間奏/i.test(nm)?'#9BE3BE':/^pre/i.test(nm)?'#B4A8FF':'#8B98A5';
   const short=nm=>/^chorus/i.test(nm)?'C':/^bridge/i.test(nm)?'B':/^inter/i.test(nm)?'I':/^intro/i.test(nm)?'In':/^pre/i.test(nm)?'P':/^verse/i.test(nm)?'V':String(nm).slice(0,1);
-  h+=`<div class="sec"><div class="muted" style="margin-bottom:6px">結構（寬度 = 小節數）</div><div class="struct">${it.sections.map(p=>`<div title="${esc(p.段落名)}" style="flex:${(+String(p.小節數).split('+').reduce((a,b)=>+a+ +b,0))||4} 1 0;background:${col(p.段落名)}">${esc(short(p.段落名))}</div>`).join('')}</div></div>`;
+  h+=`<div class="sec stc"><div class="muted stl" style="margin-bottom:6px">結構（寬度 = 小節數）</div><div class="struct">${it.sections.map(p=>`<div title="${esc(p.段落名)}" style="flex:${(+String(p.小節數).split('+').reduce((a,b)=>+a+ +b,0))||4} 1 0;background:${col(p.段落名)}">${esc(short(p.段落名))}</div>`).join('')}</div></div>`;
   const navH=`<button data-act="prev" ${S.idx?'':'disabled'}>‹ 上一首</button><span>${S.idx+1} / ${n}</span><button data-act="next" ${nx?'':'disabled'}>${nx?'下一首 ›':'最後一首'}</button>`;
   const headH=h;h='';
   const ctl=`${cur?`<div class="row" style="margin-top:8px;flex-wrap:wrap"><button class="btn" data-act="rate">${S.rate===0.75?'0.75 倍速':'正常速度'}</button><button class="btn" data-act="loopA">${S.loopA!=null?'A '+fmtT(S.loopA):'設 A 點'}</button><button class="btn" data-act="loopB">${S.loopB!=null?'B '+fmtT(S.loopB):'設 B 點'}</button>${S.loopA!=null?'<button class="btn" data-act="loopX">取消循環</button>':''}</div>`:''}
