@@ -415,9 +415,7 @@ function songParts(){
   // 樂譜
   h+=`<div class="sec"><div class="card"><b style="font-size:14px">樂譜</b><div style="margin-top:8px;display:flex;flex-direction:column;gap:6px">${it.charts.map((c,k)=>`<div class="row"><a class="res" href="${esc(safeUrl(c.連結))}" target="_blank" rel="noopener" data-act="chartSel" data-i="${k}"><span class="grow">${esc(c.名稱||'樂譜')}<div class="muted" style="font-size:11px">${esc(c.加入者)}${c.加入時間?'・'+esc(c.加入時間):''}</div></span></a>${E?`<button class="x" data-act="del" data-tab="樂譜" data-id="${esc(c.樂譜ID)}" data-confirm="從這首歌移除這份樂譜？其他場次也會看不到">×</button>`:''}</div>`).join('')||'<div class="muted">還沒有樂譜</div>'}</div>
    <a class="btn d" style="display:flex;align-items:center;justify-content:center;margin-top:8px;text-decoration:none" href="${esc(ROOT+'charts.html?song='+encodeURIComponent(it.song.歌曲ID))}">到找譜頁看全部、加樂譜 →</a></div></div>`;
-  // 音控（12/7 拿掉 Delay 時間；只留音控備註，沒有備註又不在編輯時不顯示）
-  if(E||q.音控備註)h+=`<div class="sec"><div class="card" style="${S.inst==='音控'?'border:1px solid #DCD6F0':''}"><div class="row"><span class="tag" style="background:#33303F;color:#DCD6F0">音控</span><b style="font-size:14px">這首要注意的</b></div>
-   ${E?`<div style="margin-top:8px">${inp('曲序',q.曲序ID,'音控備註',q.音控備註,'音控備註（選填）')}</div>`:`<div class="ntext" style="margin-top:8px">${esc(q.音控備註)}</div>`}</div></div>`;
+  // 音控：12/21 拿掉「這首要注意的」卡，音控提醒都寫在段落的提醒裡（試算表的音控備註欄保留不刪）
   /* 段落放在 YouTube 上面（#sSec），樂譜和音控在 YouTube 下面 */
   const _below=h;h='';
   /* 段落（試算表式：一列一段） */
