@@ -538,7 +538,8 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
   case 'more':S.showPast+=30;render();break;
   case 'openSvc':S.tbl=false;openSvc(ds.id);break;
   case 'toList':S.view='list';if(!S.services){render();S.services=await run('listServices');LS.set('list',S.services);}go('list');prefetch();break;
-  case 'toSvc':clearInterval(metT);S.metro=false;go('svc');break;
+  case 'toSvc':{const ae=document.activeElement;if(ae&&ae.blur)ae.blur();   /* 編輯中先把正在打的那格存起來 */
+    clearInterval(metT);S.metro=false;S.edit=false;S.tbl=false;S.etSide=null;go('svc');break;}   /* 排練模式按 ← 一律回到聚會頁 */
   case 'openSong':go('song',{idx:+ds.i});break;
   case 'etSide':{const i=+ds.i,it=S.svc.items[i];if(!it)break;
     if(window.innerWidth<900){if(ds.k==='chart')S.chartOpen=true;go('song',{idx:i});break;}
