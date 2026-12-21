@@ -355,7 +355,10 @@ function viewSvc(){
   h+=`<div class="sec"><div class="card">${E?`<div class="row" style="flex-wrap:wrap">${inp('聚會',s.聚會ID,'日期',s.日期,'yyyy-mm-dd','flex:1 1 130px')}${inp('聚會',s.聚會ID,'類型',s.類型,'類型','flex:1 1 110px')}${inp('聚會',s.聚會ID,'團別',s.團別,'團別','flex:0 1 80px')}<select class="f" data-tab="聚會" data-id="${esc(s.聚會ID)}" data-field="狀態" style="flex:0 1 90px">${['草稿','定稿'].map(x=>`<option ${x===s.狀態?'selected':''}>${x}</option>`).join('')}</select></div><div style="margin-top:8px">${inp('聚會',s.聚會ID,'備註',s.備註,'備註')}</div>`
    :`<div class="svchead"><div class="svct"><div style="font-size:22px;font-weight:700">${esc(s.類型)}${(s.團別&&s.團別!=='OPEN'?'・'+esc(s.團別)+(/^[ABCD]$/.test(s.團別)?' 團':''):'')} ${s.狀態==='草稿'?'<span class="badge w">草稿</span>':''}</div><div class="muted">${esc(s.日期)}・${d.items.length} 首${s.備註?'・'+esc(s.備註):''}</div></div>${T?'':`<div class="svcact"><button data-act="tblOpen">看總表</button>${d.items.length?'<button data-act="openSong" data-i="0">看單曲</button>':''}</div>`}</div>`}</div></div>`;
   // 編制
-  h+=`<div class="sec"><div class="h2">這場的編制與麥克風</div><div class="card">${d.lineup.length?'':'<div class="muted">還沒有填編制</div>'}${d.lineup.map(m=>E?`<div class="row" style="margin-bottom:8px"><input class="f" list="posList" data-tab="編制" data-id="${esc(m.編制ID)}" data-field="位置" value="${esc(m.位置)}" style="flex:0 0 96px"><input class="f grow" data-tab="編制" data-id="${esc(m.編制ID)}" data-field="同工" value="${esc(m.同工)}" placeholder="同工"><input class="f" data-tab="編制" data-id="${esc(m.編制ID)}" data-field="頻道" value="${esc(m.頻道)}" placeholder="頻道" style="flex:0 0 64px"><button class="x" data-act="del" data-tab="編制" data-id="${esc(m.編制ID)}" aria-label="移除">×</button></div>`
+  /* 看的時候：只有主領（或沒填）就收成一行，不用整個區塊 */
+  const onlyLead=!E&&d.lineup.length<=1&&d.lineup.every(m=>m.位置==='主領'&&!m.頻道);
+  if(onlyLead)h+=d.lineup.length?`<div class="sec"><div class="row" style="min-height:28px"><span style="width:72px;font-weight:700;font-size:14px;color:#1E3A8A">主領</span><span class="grow">${esc(d.lineup[0].同工)}</span></div></div>`:'';
+  else h+=`<div class="sec"><div class="h2">這場的編制與麥克風</div><div class="card">${d.lineup.length?'':'<div class="muted">還沒有填編制</div>'}${d.lineup.map(m=>E?`<div class="row" style="margin-bottom:8px"><input class="f" list="posList" data-tab="編制" data-id="${esc(m.編制ID)}" data-field="位置" value="${esc(m.位置)}" style="flex:0 0 96px"><input class="f grow" data-tab="編制" data-id="${esc(m.編制ID)}" data-field="同工" value="${esc(m.同工)}" placeholder="同工"><input class="f" data-tab="編制" data-id="${esc(m.編制ID)}" data-field="頻道" value="${esc(m.頻道)}" placeholder="頻道" style="flex:0 0 64px"><button class="x" data-act="del" data-tab="編制" data-id="${esc(m.編制ID)}" aria-label="移除">×</button></div>`
    :`<div class="row" style="min-height:32px"><span style="width:72px;font-weight:700;font-size:14px;color:#1E3A8A">${esc(m.位置)}</span><span class="grow">${esc(m.同工)}</span>${m.頻道?`<span class="badge">CH ${esc(m.頻道)}</span>`:''}</div>`).join('')}
    ${E?`<div class="row"><input class="f grow" list="posList" id="newPos" placeholder="位置，例如 吉他 2（AG）"><button class="btn d" data-act="addMember">＋ 加入</button></div><datalist id="posList">${POS_OPTS.map(x=>`<option value="${x}">`).join('')}</datalist>`:''}</div></div>`;
   if(E)return h+etHtml(d)+delZone(s)+'</div>';
@@ -366,7 +369,7 @@ function viewSvc(){
     h+=`<div class="card" style="margin-bottom:0"><div class="row"><div class="num">${i+1}</div><button class="grow" style="border:0;background:none;text-align:left;font-size:17px;font-weight:700;padding:6px 0;color:inherit" data-act="openSong" data-i="${i}">${esc(it.song.歌名)}</button>
     ${E?`<input class="f" data-tab="曲序" data-id="${esc(q.曲序ID)}" data-field="調性" value="${esc(q.調性)}" placeholder="調" style="width:58px"><input class="f" data-tab="曲序" data-id="${esc(q.曲序ID)}" data-field="速度" value="${esc(q.速度)}" placeholder="速度" style="width:58px" inputmode="numeric">`
        :`<span class="badge k">${esc(q.調性||'調?')}</span>${q.速度?`<span class="badge">♩${esc(q.速度)}</span>`:''}`}</div>
-    ${!E&&it.sections.length?`<div class="chips" style="margin:2px 0 4px 34px;gap:6px">${it.sections.map(p=>`<span class="badge">${esc(p.段落名)}${p.小節數?'・'+esc(p.小節數):''}</span>`).join('')}</div>`:''}
+    ${!E&&it.sections.length?`<div class="chips" style="margin:2px 0 4px 34px;gap:6px">${it.sections.map(p=>`<span class="badge">${esc(p.段落名)}${p.小節數?'・'+esc(p.小節數):''}</span>`).join('')}</div>`:''}${!E&&!it.sections.length?'<div class="muted" style="margin:0 0 4px 34px;font-size:13px">還沒有段落</div>':''}
     ${E?`<div class="row" style="margin-top:8px;justify-content:flex-end"><button class="btn" data-act="move" data-tab="曲序" data-id="${esc(q.曲序ID)}" data-dir="-1">↑</button><button class="btn" data-act="move" data-tab="曲序" data-id="${esc(q.曲序ID)}" data-dir="1">↓</button><button class="btn" data-act="del" data-tab="曲序" data-id="${esc(q.曲序ID)}" data-confirm="把〈${esc(it.song.歌名)}〉從這場移除？這首的段落和提醒會一起刪掉（可從修改紀錄還原）">移除</button></div>`:''}</div>`;
     if(i<d.items.length-1){const nk=baseKey(d.items[i+1].q.調性),ck=endKey(q.調性),warn=!q.接下一首&&nk&&ck&&nk!==ck;
       h+=E?`<div class="link"><input class="f" data-tab="曲序" data-id="${esc(q.曲序ID)}" data-field="接下一首" value="${esc(q.接下一首)}" placeholder="怎麼接下一首（${esc(ck)} → ${esc(nk)}）"></div>`
@@ -559,7 +562,7 @@ document.addEventListener('change',async e=>{const el=e.target;if(!el.dataset||!
 });
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b||b.disabled)return;const a=b.dataset.act,ds=b.dataset;
   try{switch(a){
-  case 'toggleEdit':S.edit=!S.edit;render();break;
+  case 'toggleEdit':S.edit=!S.edit;render();{const e=$('#et');if(e)e.scrollLeft=0;}break;   /* 進出編輯都從表格最左邊開始看 */
   case 'tblOpen':S.edit=false;go('svc',{tbl:true});break;   /* 總表也記在瀏覽器歷史裡：手機滑回上一頁、重新整理都正常 */
   case 'tblX':S.etSide=null;go('svc',{tbl:false});break;
   case 'team':S.team=ds.v;render();break;
