@@ -271,7 +271,9 @@ function transpose(s,shift,toKey){if(!s||!shift)return s;const names=/b$/.test(t
 function shownKey(q){const b=baseKey(q.調性);if(!b)return '';const sh=S.shift[q.曲序ID]||0;if(!sh)return b;const t=(ni(b)+sh)%12;return (/b$/.test(b)||b==='F'?FL:SH)[t];}
 
 /* ========= 路由 ========= */
-function go(view,extra){Object.assign(S,{view},extra||{});const st={view:S.view,id:S.svc&&S.svc.service.聚會ID,idx:S.idx};const pr={page:'setlist'};if(view!=='list')pr.s=st.id;if(view==='song')pr.n=String(S.idx+1);try{google.script.history.push(st,pr,'');}catch(e){}render();window.scrollTo(0,0);}
+function go(view,extra){Object.assign(S,{view},extra||{});if(view!=='svc')S.tbl=false;const st={view:S.view,id:S.svc&&S.svc.service.聚會ID,idx:S.idx,tbl:S.tbl};const pr={page:'setlist'};if(view!=='list')pr.s=st.id;if(view==='song')pr.n=String(S.idx+1);if(view==='svc'&&S.tbl)pr.t='1';
+  const fn=S._rep?'replace':'push';S._rep=false;   /* 打開網址的第一頁用 replace，上一頁才不會停在同一頁兩次 */
+  try{google.script.history[fn](st,pr,'');}catch(e){}render();window.scrollTo(0,0);}
 const CACHE={};
 /* 存在瀏覽器裡的副本：先顯示，背景再拿最新的 */
 const LS={get(k){try{const v=localStorage.getItem('yh|'+k);return v?JSON.parse(v):null;}catch(e){return null;}},
@@ -529,8 +531,8 @@ document.addEventListener('change',async e=>{const el=e.target;if(!el.dataset||!
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b||b.disabled)return;const a=b.dataset.act,ds=b.dataset;
   try{switch(a){
   case 'toggleEdit':S.edit=!S.edit;render();break;
-  case 'tblOpen':S.tbl=true;S.edit=false;render();window.scrollTo(0,0);break;
-  case 'tblX':S.tbl=false;S.etSide=null;render();window.scrollTo(0,0);break;
+  case 'tblOpen':S.edit=false;go('svc',{tbl:true});break;   /* 總表也記在瀏覽器歷史裡：手機滑回上一頁、重新整理都正常 */
+  case 'tblX':S.etSide=null;go('svc',{tbl:false});break;
   case 'team':S.team=ds.v;render();break;
   case 'newOpen':S.newOpen=!S.newOpen;render();break;
   case 'more':S.showPast+=30;render();break;
@@ -730,8 +732,8 @@ document.addEventListener('keydown',e=>{const el=e.target;if(e.key!=='Enter'||e.
 
 /* ========= 編輯曲序總表：右邊展開影片／樂譜（平板、電腦；手機照舊進排練模式） ========= */
 /* 放在 #app 外面，表格重畫時影片不會重新載入 */
-function syncSide(){let el=$('#etSide');const w=S.etSide,it=w&&S.view==='svc'&&S.edit&&S.svc&&S.svc.items.find(x=>x.q.曲序ID===w.qid);
-  if(!it){if(el)el.remove();document.body.classList.remove('hasside');if(w&&S.view==='svc'&&!S.edit)S.etSide=null;return;}
+function syncSide(){let el=$('#etSide');const w=S.etSide,it=w&&S.view==='svc'&&(S.edit||S.tbl)&&S.svc&&S.svc.items.find(x=>x.q.曲序ID===w.qid);
+  if(!it){if(el)el.remove();document.body.classList.remove('hasside');if(w&&S.view==='svc'&&!S.edit&&!S.tbl)S.etSide=null;return;}
   const vids=it.videos,cs=it.charts;
   const vcur=vids.find(v=>v.影片ID===w.v)||vids.find(v=>v.影片ID===it.q.本次參考影片)||vids[0];
   const ci=Math.min(S.chartSel[w.qid]||0,Math.max(cs.length-1,0)),c=cs[ci];
@@ -819,12 +821,12 @@ function chartPane(it,sh){const cs=it.charts,qid=it.q.曲序ID,open=S.chartOpen&
 
 /* ========= 啟動 ========= */
 (async function(){
-  try{google.script.history.setChangeHandler(ev=>{const st=ev.state;if(!st)return;S.idx=st.idx||0;S.view=st.view||'list';if(S.view!=='list'&&(!S.svc||S.svc.service.聚會ID!==st.id))openSvc(st.id,S.view==='song'?S.idx:null);else render();});}catch(e){}
+  try{google.script.history.setChangeHandler(ev=>{const st=ev.state;if(!st)return;S.idx=st.idx||0;S.view=st.view||'list';S.tbl=!!st.tbl;S.edit=false;S.etSide=null;if(S.view!=='list'&&(!S.svc||S.svc.service.聚會ID!==st.id))openSvc(st.id,S.view==='song'?S.idx:null);else render();});}catch(e){}
   google.script.url.getLocation(async loc=>{
     const p=loc.parameter||{};
     S.services=null;render();
     const getList=()=>run('listServices').then(x=>{S.services=x;LS.set('list',x);if(S.view==='list'&&!typing())render();return x;});
-    if(p.s){await openSvc(p.s,p.n?(+p.n-1):null);getList();}
+    if(p.s){S._rep=true;S.tbl=!!p.t&&!p.n;await openSvc(p.s,p.n?(+p.n-1):null);getList();}
     else{const st=LS.get('list');if(st){S.services=st;render();getList().then(prefetch);}else{await getList();prefetch();}}
     run('getMe').then(m=>S.me=m);
   });
