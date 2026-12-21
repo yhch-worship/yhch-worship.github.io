@@ -174,6 +174,8 @@ function pickKey(s){
   if(zh){key=KEYS[(zh[2].toUpperCase()+(zh[1]==='升'?'#':'B')).replace(/#$/,'#')]||'';if(zh[3]==='小調')key+='m';if(key)s=s.replace(zh[0],' ');}
   if(!key&&(m=s.match(/(?:key\s*(?:of|=|:)?\s*)([A-Ga-g])(#|b)?(m(?:inor)?)?(?![a-z])/i)||s.match(/(?<![A-Za-z])([A-Ga-g])\s*(#|b)?\s*(m(?:inor)?)?\s*(小調|大調|調|key)/i))){
     key=KEYS[(m[1].toUpperCase()+(m[2]?m[2].toUpperCase():''))]||'';if(m[3]||m[4]==='小調')key+='m';if(key)s=s.replace(m[0],' ');}
+  /* 只打調名（例如「Db」「F#m 吉他」）：要是單獨一個詞、大寫開頭 */
+  if(!key&&(m=s.match(/(^|\s)([A-G])(#|b)?(m)?(?=\s|$)/))){key=KEYS[m[2]+(m[3]?m[3].toUpperCase():'')]||'';if(key&&m[4])key+='m';if(key)s=s.replace(m[0],m[1]+' ');}
   return {key,rest:s};
 }
 const bigr=t=>{const a=[...t];if(a.length<2)return a;const o=[];for(let i=0;i<a.length-1;i++)o.push(a[i]+a[i+1]);return o;};
@@ -195,6 +197,13 @@ function parse(raw){
   /* 標點、空白當成分段 */
   let s=rest.toLowerCase().replace(/[祢袮妳]/g,'你').replace(/[祂她]/g,'他').replace(/[\s\p{P}\p{S}]+/gu,'|');
   const cut=w=>{const i=s.indexOf(w);if(i<0)return false;s=s.slice(0,i)+'|'+s.slice(i+w.length);return true;};
+  /* 整句話（拿掉樂器、口語）剛好是創作單位或專輯：當成找那個單位的歌，不當歌名（例如「讚美之泉」） */
+  const units=[...new Set(SONGS.map(x=>x.unit).filter(Boolean))].sort((a,b)=>b.length-a.length);
+  const albums=[...new Set(SONGS.map(x=>x.album).filter(Boolean))].sort((a,b)=>b.length-a.length);
+  {let w=s;for(const [,ws] of INST_WORDS)for(const x of ws)w=w.split(x).join('|');for(const k in SORT_WORDS)for(const x of SORT_WORDS[k])w=w.split(x).join('|');
+    const whole=w.split('|').map(trimFill).join('');
+    if(whole.length>=2){const u=units.find(u=>norm(u)===whole),a=!u&&albums.find(a=>norm(a)===whole);
+      if(u){P.unit=u;cut(norm(u));}else if(a){P.album=a;cut(norm(a));}}}
   /* 先找整首歌名（最可靠），長的先 */
   const all=[];SONGS.forEach(x=>songNames(x).forEach(n=>{if(n.length>=2)all.push([n,x]);}));
   all.sort((a,b)=>b[0].length-a[0].length);
@@ -205,10 +214,8 @@ function parse(raw){
     if(re?re.test(s):s.includes(w)){if(re)s=s.replace(re,'$1|');else cut(w);if(!P.inst.includes(inst))P.inst.push(inst);break;}}}
   for(const k in SORT_WORDS){for(const w of SORT_WORDS[k]){if(cut(w)){P.sort=P.sort||k;break;}}}
   /* 創作單位、專輯 */
-  const units=[...new Set(SONGS.map(x=>x.unit).filter(Boolean))].sort((a,b)=>b.length-a.length);
-  const albums=[...new Set(SONGS.map(x=>x.album).filter(Boolean))].sort((a,b)=>b.length-a.length);
-  for(const a of albums){const n=norm(a);if(n.length>=2&&s.includes(n)){cut(n);P.album=a;break;}}
-  for(const u of units){const n=norm(u);if(n.length>=2&&s.includes(n)){cut(n);P.unit=u;break;}}
+  if(!P.album)for(const a of albums){const n=norm(a);if(n.length>=2&&s.includes(n)){cut(n);P.album=a;break;}}
+  if(!P.unit)for(const u of units){const n=norm(u);if(n.length>=2&&s.includes(n)){cut(n);P.unit=u;break;}}
   /* 剩下的字：拿掉頭尾的口語，再跟歌名比 */
   for(const seg of s.split('|')){
     if(seg.length>=2){const a=!P.album&&albums.find(a=>norm(a).includes(seg));if(a){P.album=a;continue;}const u=!P.unit&&units.find(u=>norm(u).includes(seg));if(u){P.unit=u;continue;}}
@@ -290,6 +297,21 @@ function upcomingHtml(){
   return up.map(v=>`<div class="sec">${esc(fmtDate(v.date))} ${esc(v.type||'')}${(v.team&&v.team!=='OPEN'?'・'+esc(v.team)+(/^[ABCD]$/.test(v.team)?' 團':''):'')} 的歌</div>`+
     v.songs.map(n=>{const x=byName(n);return x?songRow({s:x,charts:x.charts},[]):`<div class="song"><div class="nm">${esc(n)}</div><div class="none">歌單裡找不到這首。</div></div>`;}).join('')).join('');
 }
+/* 打日期（12/27、12月27日、2026/12/27）：列出那場聚會的歌和譜 */
+function dateHtml(q){
+  const m=q.match(/(?:(\d{4})\s*[\/\-.年]\s*)?(\d{1,2})\s*[\/\-.月]\s*(\d{1,2})\s*[日號号]?/);if(!m)return null;
+  const mo=+m[2],d=+m[3];if(mo<1||mo>12||d<1||d>31)return null;
+  if(!SVCS)return '<div class="loading">聚會資料載入中…</div>';
+  const md='-'+String(mo).padStart(2,'0')+'-'+String(d).padStart(2,'0'),t=today();
+  let hit=SVCS.filter(x=>String(x.date||'').slice(4)===md&&(!m[1]||String(x.date).slice(0,4)===m[1]));
+  if(!hit.length)return `<div class="empty">${mo}/${d} 沒有聚會的曲序。</div>`;
+  /* 同一天好幾年都有：挑離今天最近的那一年 */
+  const dist=x=>Math.abs(new Date(x.date+'T00:00:00')-new Date(t+'T00:00:00'));
+  const best=hit.reduce((a,b)=>dist(b)<dist(a)?b:a);hit=hit.filter(x=>x.date===best.date);
+  const inst=parse(q.replace(m[0],' ')).inst;
+  return hit.map(v=>`<div class="sec">${esc(fmtDate(v.date))} ${esc(v.type||'')}${(v.team&&v.team!=='OPEN'?'・'+esc(v.team)+(/^[ABCD]$/.test(v.team)?' 團':''):'')} 的歌</div>`+
+    ((v.songs||[]).length?v.songs.map(n=>{const x=byName(n);return x?songRow({s:x,charts:x.charts.filter(c=>!inst.length||inst.includes(instOf(c)))},inst):`<div class="song"><div class="nm">${esc(n)}</div><div class="none">歌單裡找不到這首。</div></div>`;}).join(''):'<div class="none">這場還沒有歌。</div>')).join('');
+}
 let FOCUS=new URLSearchParams(location.search).get('song')||'';
 function render(){
   const q=document.getElementById('q').value.trim(),out=document.getElementById('out');
@@ -300,6 +322,7 @@ function render(){
     const x=FOCUS&&SONGS.find(o=>o.id===FOCUS);
     out.innerHTML=x?songRow({s:x,charts:x.charts},[]):upcomingHtml();bindOut(out);return;
   }
+  const dh=dateHtml(q);if(dh!=null){out.innerHTML=dh;bindOut(out);return;}
   const P=parse(q),{rows,notes}=search(P);
   const tags=[...(P.songs.length&&P.songs.length<=3&&!P.songs.some(o=>o.weak)?P.songs.map(o=>o.s.name):[]),...P.inst.map(i=>i+(i==='和弦譜'?'':'譜')),P.key&&P.key+' 調',P.unit,P.album,{recent:'最近唱的',often:'最常唱的',fresh:'還沒唱過的'}[P.sort]].filter(Boolean);
   const weak=P.songs.length&&P.songs.every(o=>o.weak);
@@ -473,7 +496,7 @@ if(location.hash==='#upl')tab('upl');
 
 /* 接下來的聚會（主頁存的副本，背景拿最新的） */
 try{const v=localStorage.getItem('yh|list');if(v)SVCS=JSON.parse(v);}catch(e){}
-google.script.run.withSuccessHandler(x=>{SVCS=x;try{localStorage.setItem('yh|list',JSON.stringify(x));}catch(e){}if(!qi.value.trim())render();}).withFailureHandler(()=>{}).listServices();
+google.script.run.withSuccessHandler(x=>{SVCS=x;try{localStorage.setItem('yh|list',JSON.stringify(x));}catch(e){}render();}).withFailureHandler(()=>{}).listServices();
 
 /* 先用這台裝置存的歌單（跟完整版找譜頁同一份），背景拿最新的 */
 try{const v=localStorage.getItem('yh|charts');if(v)SONGS=JSON.parse(v);}catch(e){}
