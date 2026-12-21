@@ -433,7 +433,7 @@ function stepBar(n){
 }
 function viewDraft(){
   const D=P.d;
-  if(P.result){const r=P.result;return stepBar(3)+`<div class="sec"><div class="card ok"><b>已寫進資料庫：${esc(fmtDate(r.date))} ${esc(r.type||'')}${r.team?'・'+esc(teamTxt(r.team)):''}</b>
+  if(P.result){const r=P.result;return stepBar(3)+`<div class="sec"><div class="card ok"><b>已建立聚會：${esc(fmtDate(r.date))} ${esc(r.type||'')}${r.team?'・'+esc(teamTxt(r.team)):''}</b>
     <div class="muted" style="margin-top:6px">${r.added.map(a=>esc(a.name)+'（'+esc(a.key||'?')+(a.copiedFrom?'，套用 '+esc(a.copiedFrom.slice(1,9))+' 的編排':'')+'）').join('、')}</div>
     <div class="muted" style="margin-top:6px">聚會狀態是「草稿」，大家可以在敬拜網站繼續改段落和提醒。</div>
     <div class="row wr" style="margin-top:10px"><a class="btn p" style="line-height:40px;text-decoration:none" href="${esc(svcUrl(r.id))}">打開這場聚會 →</a><button class="btn" data-act="closeResult">再排一場</button></div>
@@ -446,7 +446,7 @@ function viewPaste(){
   return `<div class="sec"><div class="card"><div class="h2">把 LINE 的歌單整段貼上</div>
    <textarea class="f" id="paste" rows="12" placeholder="例如：&#10;12/24 OPEN 平安夜音樂會&#10;普世歡騰 A 132&#10;MV是D調&#10;https://youtu.be/…&#10;一同齊聲宣揚 G 126&#10;平安夜 G 80">${esc(D.text)}</textarea>
    <button class="btn p" style="width:100%;margin-top:10px;height:46px;font-size:16px" data-act="parse">整理 →</button>
-   <div class="muted" style="margin-top:8px;line-height:1.7">日期、團別、歌名、調、速度、YouTube 連結都會自動抓。「MV是A調」這種說明和下面的連結，會算在上一首歌裡。整理完先給你確認，還不會寫進資料庫。</div></div></div>
+   <div class="muted" style="margin-top:8px;line-height:1.7">日期、團別、歌名、調、速度、YouTube 連結都會自動抓。「MV是A調」這種說明和下面的連結，會算在上一首歌裡。整理完先給你確認，還不會存起來。</div></div></div>
    <div class="sec"><div class="row wr">${D.items.length?`<button class="btn" data-act="step" data-v="review">繼續目前的草稿（${D.items.length} 首）→</button>`:''}<button class="btn" data-act="blank">不貼，直接一首一首加 →</button></div></div>`;
 }
 function viewReview(){
@@ -479,7 +479,7 @@ function viewReview(){
     h+=`<div class="sec"><details class="src"${P.srcOpen?' open':''}><summary data-act="srcT">原文對照：每一行被當成什麼</summary>${D.lines.map(l=>`<div class="sl2 ${l.r}"><i>${l.r==='song'?l.n:RL[l.r]}</i><span>${esc(l.r==='link'?l.t.replace(/^https?:\/\/(www\.)?/,'').replace(/\?si=\S*/,''):l.t)}</span></div>`).join('')}</details></div>`;}
   h+=`<div class="sec" style="text-align:center"><button class="btn" style="border:0;background:none;color:var(--sub);text-decoration:underline" data-act="clear">清空草稿</button></div>`;
   // 底部
-  h+=`<div class="dock"><div class="in"><button class="btn" data-act="step" data-v="paste" ${P.busy?'disabled':''}>← 上一步</button><button class="btn p grow" data-act="create" ${P.busy||!D.items.length?'disabled':''}>${P.busy?'寫入中…（每首約 2–3 秒）':bad?`還有 ${bad} 首要確認`:(tg?'加到這場聚會':'寫進資料庫')+`（${D.items.length} 首）`}</button></div></div>`;
+  h+=`<div class="dock"><div class="in"><button class="btn" data-act="step" data-v="paste" ${P.busy?'disabled':''}>← 上一步</button><button class="btn p grow" data-act="create" ${P.busy||!D.items.length?'disabled':''}>${P.busy?'建立中…（每首約 2–3 秒）':bad?`還有 ${bad} 首要確認`:(tg?'加到這場聚會':'建立這場聚會')+`（${D.items.length} 首）`}</button></div></div>`;
   return h;
 }
 function rowHtml(it,i){
