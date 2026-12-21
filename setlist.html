@@ -345,7 +345,7 @@ function viewSvc(){
     ${E?`<div class="row" style="margin-top:8px;justify-content:flex-end"><button class="btn" data-act="move" data-tab="曲序" data-id="${esc(q.曲序ID)}" data-dir="-1">↑</button><button class="btn" data-act="move" data-tab="曲序" data-id="${esc(q.曲序ID)}" data-dir="1">↓</button><button class="btn" data-act="del" data-tab="曲序" data-id="${esc(q.曲序ID)}" data-confirm="把〈${esc(it.song.歌名)}〉從這場移除？這首的段落和提醒會一起刪掉（可從修改紀錄還原）">移除</button></div>`:''}</div>`;
     if(i<d.items.length-1){const nk=baseKey(d.items[i+1].q.調性),ck=baseKey(q.調性),warn=!q.接下一首&&nk&&ck&&nk!==ck;
       h+=E?`<div class="link"><input class="f" data-tab="曲序" data-id="${esc(q.曲序ID)}" data-field="接下一首" value="${esc(q.接下一首)}" placeholder="怎麼接下一首（${esc(ck)} → ${esc(nk)}）"></div>`
-          :`<div class="link ${warn?'w':''}"><b>${esc(ck||'?')} → ${esc(nk||'?')}</b>　${esc(q.接下一首||(warn?'還沒寫怎麼接':''))}</div>`;}
+          :(q.接下一首?`<div class="link"><b>${esc(ck||'?')} → ${esc(nk||'?')}</b>　${esc(q.接下一首)}</div>`:'');}
   });
   if(!d.items.length)h+='<div class="muted">還沒有歌</div>';
   if(E)h+=`<div class="card" style="margin-top:12px"><div class="h2">加一首歌</div><input class="f" id="addSong" list="songList" placeholder="輸入歌名搜尋"><datalist id="songList">${(S.songs||[]).map(x=>`<option value="${esc(x.name)}">${x.count?'用過 '+x.count+' 次，最近 '+esc(x.last):'還沒唱過'}</option>`).join('')}</datalist>
@@ -454,7 +454,7 @@ function songParts(){
   if(E&&S.aiDraft[qid])h+=draftHtml(S.aiDraft[qid],it.sections.length);
   h+=`</div>`;
   const secH=h;h=_below;
-  if(nx)h+=`<div class="sec"><div class="card"><b style="font-size:13px;color:var(--dksub)">接下一首・${esc(baseKey(q.調性)||'?')} → ${esc(baseKey(nx.q.調性)||'?')}</b><div style="margin-top:6px">${E?inp('曲序',q.曲序ID,'接下一首',q.接下一首,'怎麼接到下一首'):`<span class="ntext">${esc(q.接下一首||'還沒寫銜接方式')}</span>`}</div></div></div>`;
+  if(nx&&(E||q.接下一首))h+=`<div class="sec"><div class="card"><b style="font-size:13px;color:var(--dksub)">接下一首・${esc(baseKey(q.調性)||'?')} → ${esc(baseKey(nx.q.調性)||'?')}</b><div style="margin-top:6px">${E?inp('曲序',q.曲序ID,'接下一首',q.接下一首,'怎麼接到下一首'):`<span class="ntext">${esc(q.接下一首)}</span>`}</div></div></div>`;
   const CH=chartPane(it,sh);
   return {key:[d.service.聚會ID,S.idx,cur,E,it.videos.length].join('|'),nav:navH,head:headH,ctl,sec:secH,body:h,sw:CH.sw,gcls:CH.gcls,chart:CH.html,ck:CH.k,warn:CH.warn,full:shell+'<div id="cvsw" class="cvsw">'+CH.sw+'</div><div id="sGrid" class="'+CH.gcls+'"><div class="sl"><div id="sHead">'+headH+'</div><div id="sSec">'+secH+'</div>'+slot+'<div id="sBody">'+h+'</div></div><div class="sr" id="sChart" data-k="'+esc(CH.k)+'">'+CH.html+'</div></div></div><div class="snav" id="snav">'+navH+'</div></div>'};
 }
@@ -696,7 +696,7 @@ function etHtml(d,ro){
         <div class="eta"><button tabindex="-1" data-act="move" data-tab="段落" data-id="${esc(p.段落ID)}" data-dir="-1" ${pi?'':'disabled'} aria-label="這段往上">↑</button><button tabindex="-1" data-act="move" data-tab="段落" data-id="${esc(p.段落ID)}" data-dir="1" ${pi<it.sections.length-1?'':'disabled'} aria-label="這段往下">↓</button><button tabindex="-1" data-act="del" data-tab="段落" data-id="${esc(p.段落ID)}" data-confirm="刪除「${esc(p.段落名)}」這一段和它的提醒？" aria-label="刪除這段">×</button></div></div>`;
     });
     h+=`<div class="etr etadd" style="${tpl}"><div class="etc0" style="grid-column:1/4"><input class="ei" data-col="add" data-key="add|${esc(q.曲序ID)}" data-qid="${esc(q.曲序ID)}" placeholder="＋ 段落：打名稱按 Enter"></div></div>`;
-    if(nx){const ck=baseKey(q.調性),nk=baseKey(nx.q.調性);
+    if(nx&&(!ro||q.接下一首)){const ck=baseKey(q.調性),nk=baseKey(nx.q.調性);
       h+=`<div class="etl"><div class="in"><b>接下一首 ${esc(ck||'?')} → ${esc(nk||'?')}</b>${fi('曲序',q.曲序ID,'接下一首',q.接下一首,'怎麼接到下一首','grow')}</div></div>`;}
   });
   if(!d.items.length)h+='<div class="etl"><div class="in muted">還沒有歌，從下面加第一首</div></div>';
