@@ -202,6 +202,17 @@ body.hasside #app{margin-right:min(40vw,720px)}
 .snav button{flex:1;height:48px;border-radius:12px;border:1px solid var(--dkline);background:var(--dk3);color:var(--dkink);font-size:17px;font-weight:700}
 .snav button[disabled]{opacity:.35}
 .snav span{min-width:48px;text-align:center;color:var(--dksub);font-size:13px}
+/* 手機橫放（螢幕很矮）：上方列跟著捲走、按鈕變小，看樂譜時把上方列收起來，留最多高度給譜和段落 */
+@media (orientation:landscape) and (max-height:500px){
+ .dark .bar{position:relative;min-height:0;padding:4px 12px}
+ .dark .bar > button,body .dark .bar a.yhhome{min-height:34px;height:34px}
+ .dark:has(.sgrid.open) > .bar{display:none}
+ .cvsw{top:0!important;padding:2px 14px!important}
+ .cvsw button{height:30px!important}
+ .snav{padding:3px 12px calc(3px + env(safe-area-inset-bottom))}
+ .snav button{height:34px;font-size:15px}
+ .sgrid.open .sr{top:4px!important;height:calc(100vh - 82px)!important;margin-top:4px!important}
+}
 /* 總表模式、單曲模式（聚會頁標題右邊） */
 .svcact{display:flex;gap:8px;margin-top:10px}
 .h2act{display:flex;align-items:flex-end;justify-content:space-between;gap:8px}.h2act .chip{letter-spacing:.04em;margin-bottom:-2px}.newsvc{margin-top:12px}
@@ -269,6 +280,8 @@ function today(){const t=new Date();return t.getFullYear()+'-'+String(t.getMonth
 const SH=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'],FL=['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'];
 const ni=r=>{const i=SH.indexOf(r);return i>=0?i:FL.indexOf(r)};
 const baseKey=k=>{const m=String(k||'').match(/^[A-G](#|b)?/);return m?m[0]:''};
+/* 這首結束時的調（例如 C-D 轉調的歌，結尾是 D），接下一首要用這個比 */
+const endKey=k=>baseKey(String(k||'').split(/[-－–→>~～]/).pop().trim());
 function keyName(i,pref){i=((i%12)+12)%12;return (pref==='b'?FL:SH)[i];}
 function transpose(s,shift,toKey){if(!s||!shift)return s;const names=/b$/.test(toKey)||toKey==='F'?FL:SH;
  return String(s).replace(/(?<![A-Za-z])([A-G])(#|b)?(?=(?:maj|m|dim|aug|sus|add|\d|\/|\s|$|[-|)）,]))/g,(m,a,b)=>{const i=ni(a+(b||''));return i<0?m:names[(i+shift)%12];});}
@@ -343,7 +356,7 @@ function viewSvc(){
        :`<span class="badge k">${esc(q.調性||'調?')}</span>${q.速度?`<span class="badge">♩${esc(q.速度)}</span>`:''}`}</div>
     ${!E&&it.sections.length?`<div class="chips" style="margin:2px 0 4px 34px;gap:6px">${it.sections.map(p=>`<span class="badge">${esc(p.段落名)}${p.小節數?'・'+esc(p.小節數):''}</span>`).join('')}</div>`:''}
     ${E?`<div class="row" style="margin-top:8px;justify-content:flex-end"><button class="btn" data-act="move" data-tab="曲序" data-id="${esc(q.曲序ID)}" data-dir="-1">↑</button><button class="btn" data-act="move" data-tab="曲序" data-id="${esc(q.曲序ID)}" data-dir="1">↓</button><button class="btn" data-act="del" data-tab="曲序" data-id="${esc(q.曲序ID)}" data-confirm="把〈${esc(it.song.歌名)}〉從這場移除？這首的段落和提醒會一起刪掉（可從修改紀錄還原）">移除</button></div>`:''}</div>`;
-    if(i<d.items.length-1){const nk=baseKey(d.items[i+1].q.調性),ck=baseKey(q.調性),warn=!q.接下一首&&nk&&ck&&nk!==ck;
+    if(i<d.items.length-1){const nk=baseKey(d.items[i+1].q.調性),ck=endKey(q.調性),warn=!q.接下一首&&nk&&ck&&nk!==ck;
       h+=E?`<div class="link"><input class="f" data-tab="曲序" data-id="${esc(q.曲序ID)}" data-field="接下一首" value="${esc(q.接下一首)}" placeholder="怎麼接下一首（${esc(ck)} → ${esc(nk)}）"></div>`
           :(q.接下一首?`<div class="link"><b>${esc(ck||'?')} → ${esc(nk||'?')}</b>　${esc(q.接下一首)}</div>`:'');}
   });
@@ -454,7 +467,7 @@ function songParts(){
   if(E&&S.aiDraft[qid])h+=draftHtml(S.aiDraft[qid],it.sections.length);
   h+=`</div>`;
   const secH=h;h=_below;
-  if(nx&&(E||q.接下一首))h+=`<div class="sec"><div class="card"><b style="font-size:13px;color:var(--dksub)">接下一首・${esc(baseKey(q.調性)||'?')} → ${esc(baseKey(nx.q.調性)||'?')}</b><div style="margin-top:6px">${E?inp('曲序',q.曲序ID,'接下一首',q.接下一首,'怎麼接到下一首'):`<span class="ntext">${esc(q.接下一首)}</span>`}</div></div></div>`;
+  if(nx&&(E||q.接下一首))h+=`<div class="sec"><div class="card"><b style="font-size:13px;color:var(--dksub)">接下一首・${esc(endKey(q.調性)||'?')} → ${esc(baseKey(nx.q.調性)||'?')}</b><div style="margin-top:6px">${E?inp('曲序',q.曲序ID,'接下一首',q.接下一首,'怎麼接到下一首'):`<span class="ntext">${esc(q.接下一首)}</span>`}</div></div></div>`;
   const CH=chartPane(it,sh);
   return {key:[d.service.聚會ID,S.idx,cur,E,it.videos.length].join('|'),nav:navH,head:headH,ctl,sec:secH,body:h,sw:CH.sw,gcls:CH.gcls,chart:CH.html,ck:CH.k,warn:CH.warn,full:shell+'<div id="cvsw" class="cvsw">'+CH.sw+'</div><div id="sGrid" class="'+CH.gcls+'"><div class="sl"><div id="sHead">'+headH+'</div><div id="sSec">'+secH+'</div>'+slot+'<div id="sBody">'+h+'</div></div><div class="sr" id="sChart" data-k="'+esc(CH.k)+'">'+CH.html+'</div></div></div><div class="snav" id="snav">'+navH+'</div></div>'};
 }
@@ -696,7 +709,7 @@ function etHtml(d,ro){
         <div class="eta"><button tabindex="-1" data-act="move" data-tab="段落" data-id="${esc(p.段落ID)}" data-dir="-1" ${pi?'':'disabled'} aria-label="這段往上">↑</button><button tabindex="-1" data-act="move" data-tab="段落" data-id="${esc(p.段落ID)}" data-dir="1" ${pi<it.sections.length-1?'':'disabled'} aria-label="這段往下">↓</button><button tabindex="-1" data-act="del" data-tab="段落" data-id="${esc(p.段落ID)}" data-confirm="刪除「${esc(p.段落名)}」這一段和它的提醒？" aria-label="刪除這段">×</button></div></div>`;
     });
     h+=`<div class="etr etadd" style="${tpl}"><div class="etc0" style="grid-column:1/4"><input class="ei" data-col="add" data-key="add|${esc(q.曲序ID)}" data-qid="${esc(q.曲序ID)}" placeholder="＋ 段落：打名稱按 Enter"></div></div>`;
-    if(nx&&(!ro||q.接下一首)){const ck=baseKey(q.調性),nk=baseKey(nx.q.調性);
+    if(nx&&(!ro||q.接下一首)){const ck=endKey(q.調性),nk=baseKey(nx.q.調性);
       h+=`<div class="etl"><div class="in"><b>接下一首 ${esc(ck||'?')} → ${esc(nk||'?')}</b>${fi('曲序',q.曲序ID,'接下一首',q.接下一首,'怎麼接到下一首','grow')}</div></div>`;}
   });
   if(!d.items.length)h+='<div class="etl"><div class="in muted">還沒有歌，從下面加第一首</div></div>';

@@ -162,6 +162,7 @@ const BASE=ROOT;
 /*PURE-START*/
 const SH=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'],FL=['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'];
 const baseKey=k=>{const m=String(k||'').match(/^[A-G](#|b)?/);return m?m[0]:''};
+const endKey=k=>baseKey(String(k||'').split(/[-－–→>~～]/).pop().trim());
 function normKey(k){return String(k||'').replace(/♯/g,'#').replace(/♭/g,'b').replace(/\s+/g,'').replace(/[→>~]/g,'-');}
 /* 比對用：去掉空白標點、統一 祢/你、祂/他 */
 const norm=s=>String(s||'').toLowerCase().replace(/[祢袮妳]/g,'你').replace(/[祂她]/g,'他').replace(/[\s\p{P}\p{S}]/gu,'');
@@ -369,8 +370,10 @@ function fmtShort(d){if(!d)return '';const [y,m,dd]=d.split('-');return (y===tod
 function viewRes(){
   if(P.song)return viewSong(SONG[P.song]);
   const q=P.q.trim();
-  if(q){const m=bestMatches(q,SONGS,30),exact=findByName(q);
-    return `<div class="sec"><div class="card">${m.map(x=>songLine(x.s)).join('')||`<div class="muted">歌庫裡找不到「${esc(q)}」。</div>`}
+  if(q){const all=bestMatches(q,SONGS,30),exact=findByName(q);
+    /* 夠像的才當結果；都不夠像（例如英文只差幾個字母）就只列最像的 3 首，並說清楚是「比較像」，不是找到了 */
+    const good=all.filter(x=>x.sc>=0.55),m=good.length?all.filter(x=>x.sc>=0.45):all.slice(0,3);
+    return `<div class="sec"><div class="card">${!good.length&&m.length?`<div class="muted" style="margin-bottom:6px">歌庫裡沒有「${esc(q)}」，這幾首比較像：</div>`:''}${m.map(x=>songLine(x.s)).join('')||`<div class="muted">歌庫裡找不到「${esc(q)}」。</div>`}
       ${exact?'':`<div class="row wr newq"><span class="grow muted">${m.length?'都不是你要的歌？':'這是新歌嗎？'}</span><button class="btn d" data-act="newFromQ">＋ 把〈${esc(q)}〉當新歌加進草稿</button></div>`}</div></div>`;}
   const arr=SONGS.slice().sort((a,b)=>(b.last||'')>(a.last||'')?1:(b.last||'')<(a.last||'')?-1:0);
   return `<div class="sec"><div class="card">${arr.slice(0,P.more).map(songLine).join('')||'<div class="muted">沒有歌</div>'}</div>
@@ -466,7 +469,7 @@ function viewReview(){
   // 曲序
   h+=`<div class="sec" style="padding-top:6px">`;
   D.items.forEach((it,i)=>{h+=rowHtml(it,i);
-    const nx=D.items[i+1];if(nx){const s=SONG[it.songId],k1=baseKey(it.key||(s&&s.lastKey)),n2=SONG[nx.songId],k2=baseKey(nx.key||(n2&&n2.lastKey));
+    const nx=D.items[i+1];if(nx){const s=SONG[it.songId],k1=endKey(it.key||(s&&s.lastKey)),n2=SONG[nx.songId],k2=baseKey(nx.key||(n2&&n2.lastKey));
       if(k1&&k2&&k1!==k2)h+=`<div class="kx">${esc(k1)} → ${esc(k2)} 要轉調</div>`;}});
   if(!D.items.length)h+='<div class="card muted">還沒有歌。用下面的框加歌，或回到「① 貼上」。</div>';
   h+=`<div class="card" style="margin-top:10px"><div class="row"><input class="f grow" id="addName" data-sug="add" placeholder="再加一首：輸入歌名（歌庫沒有的會當新歌）" autocomplete="off"><button class="btn d" data-act="add">＋ 加入</button></div><div class="sugs" data-for="add"></div></div>
