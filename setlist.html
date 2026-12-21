@@ -82,7 +82,7 @@ input.f,select.f,textarea.f{width:100%;border:1px solid var(--line);border-radiu
 a.res{display:flex;align-items:center;gap:10px;text-decoration:none;background:var(--dk);border-radius:8px;padding:10px 12px;min-height:44px;color:var(--dkink);flex:1;min-width:0}
 /* 段落表格（像試算表，一列一段） */
 .tbl{background:var(--dk2);border-radius:10px;overflow:hidden;border:1px solid #243040}
-.tr{display:grid;grid-template-columns:96px 38px 50px minmax(0,.55fr) minmax(0,1.45fr);border-top:1px solid #243040}
+.tr{display:grid;grid-template-columns:96px 38px minmax(0,.55fr) minmax(0,1.45fr) 50px;border-top:1px solid #243040}
 .tr:first-child{border-top:0}
 .tr>div{padding:6px;min-width:0;font-size:13px;line-height:1.45}
 .tr>div+div{border-left:1px solid #1E2833}
@@ -228,7 +228,7 @@ body.hasside #app{margin-right:min(40vw,720px)}
 .svcact button{font:inherit;font-size:13px;font-weight:700;padding:6px 12px;border-radius:16px;border:1px solid var(--line);background:#fff;color:#33414E;cursor:pointer}
 .dark .wrap{padding-bottom:96px}
 .aibox{margin-top:10px;border:1px dashed #8B7CF6;border-radius:10px;padding:10px;background:#1B1830}
-@media (max-width:560px){.tr{grid-template-columns:80px 34px 46px minmax(0,1fr)}.tr.th>div{white-space:nowrap}.tr>.nc{grid-column:2/-1;border-left:0!important;padding-top:0}.tr.th>.nc{display:none}.tr>.nc:empty{display:none}}
+@media (max-width:560px){.tr{grid-template-columns:80px 34px minmax(0,1fr) 46px}.tr.th>div{white-space:nowrap}.tr>.tc{grid-row:1;grid-column:4}.tr>.nc{grid-row:2;grid-column:2/-1;border-left:0!important;padding-top:0}.tr.th>.nc{display:none}.tr>.nc:empty{display:none}}
 </style>
 <link rel="stylesheet" href="theme.css?v=20261221a">
 </head>
@@ -426,20 +426,20 @@ function songParts(){
   const ci=(id,f,v,ph,cls)=>`<input class="ci ${cls||''}" data-tab="段落" data-id="${esc(id)}" data-field="${f}" value="${esc(v)}" placeholder="${esc(ph||'')}">`;
   const tgs=i=>{const c=TAG_COLOR[i]||['#2A3542','#E6EDF3'];return `background:${c[0]};color:${c[1]}`;};
   h+=`<div class="sec"><div class="row" style="margin-bottom:6px"><span class="muted grow">段落${E?'・Enter 跳到下一列':''}</span>${it.charts.length?`<button class="btn" data-act="chartToggle" style="margin-right:6px">${S.chartOpen?'收起樂譜':'展開樂譜'}</button>`:''}${E?`<button class="btn" data-act="aiRun" ${cur&&!S.aiRun[qid]?'':'disabled'}>${S.aiRun[qid]?'AI 聽歌中…':'AI 聽 MV 打草稿'}</button>`:''}</div>`;
-  h+=`<div class="tbl ${E?'ed':''}"><div class="tr th"><div>段落</div><div>小節</div><div>時間</div><div>和弦</div><div class="nc">提醒</div></div>`;
+  h+=`<div class="tbl ${E?'ed':''}"><div class="tr th"><div>段落</div><div>小節</div><div>和弦</div><div class="nc">提醒</div><div class="tc">時間</div></div>`;
   it.sections.forEach((p,pi)=>{
     const ts=secOf(p.時間點),canJump=ts!=null&&!off&&cur;
     h+=`<div class="tr"><div class="nmc" style="--c:${col(p.段落名)}">`;
     if(E){
       h+=`${ci(p.段落ID,'段落名',p.段落名,'段落名','b')}<div class="rb"><button data-act="move" data-tab="段落" data-id="${esc(p.段落ID)}" data-dir="-1" ${pi?'':'disabled'} aria-label="上移">↑</button><button data-act="move" data-tab="段落" data-id="${esc(p.段落ID)}" data-dir="1" ${pi<it.sections.length-1?'':'disabled'} aria-label="下移">↓</button><button data-act="del" data-tab="段落" data-id="${esc(p.段落ID)}" data-confirm="刪除「${esc(p.段落名)}」這一段和它的提醒？" aria-label="刪除段落">×</button></div></div>`;
-      h+=`<div>${ci(p.段落ID,'小節數',p.小節數,'','c')}</div><div>${ci(p.段落ID,'時間點',p.時間點,'0:00','c')}</div>`;
+      h+=`<div>${ci(p.段落ID,'小節數',p.小節數,'','c')}</div>`;
       h+=`<div><textarea class="ci mono" rows="1" data-tab="段落" data-id="${esc(p.段落ID)}" data-field="和弦" placeholder="和弦">${esc(p.和弦)}</textarea></div>`;
-      h+=`<div class="nc">${p.notes.map(nn=>`<div class="nl"><select class="ci tg" style="${tgs(nn.樂器)}" data-tab="提醒" data-id="${esc(nn.提醒ID)}" data-field="樂器">${[...new Set(['樂團',...opts,nn.樂器])].map(o=>`<option ${o===nn.樂器?'selected':''}>${esc(o)}</option>`).join('')}</select><textarea class="ci" rows="1" data-tab="提醒" data-id="${esc(nn.提醒ID)}" data-field="內容">${esc(nn.內容)}</textarea><button class="xx" data-act="del" data-tab="提醒" data-id="${esc(nn.提醒ID)}" aria-label="刪除提醒">×</button></div>`).join('')}<button class="add" data-act="addNote" data-id="${esc(p.段落ID)}">＋ ${esc(S.inst!=='全部'?S.inst:'提醒')}</button></div>`;
+      h+=`<div class="nc">${p.notes.map(nn=>`<div class="nl"><select class="ci tg" style="${tgs(nn.樂器)}" data-tab="提醒" data-id="${esc(nn.提醒ID)}" data-field="樂器">${[...new Set(['樂團',...opts,nn.樂器])].map(o=>`<option ${o===nn.樂器?'selected':''}>${esc(o)}</option>`).join('')}</select><textarea class="ci" rows="1" data-tab="提醒" data-id="${esc(nn.提醒ID)}" data-field="內容">${esc(nn.內容)}</textarea><button class="xx" data-act="del" data-tab="提醒" data-id="${esc(nn.提醒ID)}" aria-label="刪除提醒">×</button></div>`).join('')}<button class="add" data-act="addNote" data-id="${esc(p.段落ID)}">＋ ${esc(S.inst!=='全部'?S.inst:'提醒')}</button></div><div class="tc">${ci(p.段落ID,'時間點',p.時間點,'0:00','c')}</div>`;
     }else{
-      h+=`<b>${esc(p.段落名)}</b></div><div class="c">${esc(p.小節數)}</div><div class="c">${p.時間點?`<button class="tj ${canJump?'go':''}" data-act="seek" data-t="${ts}" ${canJump?'':'disabled'}>${esc(p.時間點)}</button>`:''}</div><div class="mono">${esc(transpose(p.和弦,sh,key))}</div>`;
+      h+=`<b>${esc(p.段落名)}</b></div><div class="c">${esc(p.小節數)}</div><div class="mono">${esc(transpose(p.和弦,sh,key))}</div>`;
       let nh=p.notes.map(nn=>{const dim=S.inst!=='全部'&&nn.樂器!==S.inst&&!ALWAYS.includes(nn.樂器);return `<div class="nl" style="opacity:${dim?.28:1}" title="${esc(nn.修改者&&nn.修改者!=='舊流程表匯入'?nn.修改者+'・'+nn.修改時間:'')}"><span class="tg" style="${tgs(nn.樂器)}">${esc(nn.樂器)}</span><span class="nt">${esc(nn.內容)}</span></div>`;}).join('');
       if(S.inst==='音控')nh+=hintsFor(p).map(t=>`<div class="nl"><span class="tg" style="background:#33303F;color:#DCD6F0">自動</span><span class="nt">${esc(t)}</span></div>`).join('');
-      h+=`<div class="nc">${nh}</div>`;
+      h+=`<div class="nc">${nh}</div><div class="c tc">${p.時間點?`<button class="tj ${canJump?'go':''}" data-act="seek" data-t="${ts}" ${canJump?'':'disabled'}>${esc(p.時間點)}</button>`:''}</div>`;
     }
     h+='</div>';
   });
@@ -633,10 +633,10 @@ async function runAI(){
 function draftHtml(dr,hasSecs){
   const tgs=i=>{const c=TAG_COLOR[i]||['#2A3542','#E6EDF3'];return `background:${c[0]};color:${c[1]}`;};
   const info=`聽的是「${esc(dr.vtitle)}」・影片原調 ${esc(dr.key||'?')}${dr.shift?'，和弦已轉成這場的 '+esc(dr.to)+' 調':''}${dr.bpm?'・約 '+esc(dr.bpm)+' BPM':''}`;
-  const rows=dr.sections.map((p,i)=>`<div class="tr"><div class="nmc"><b>${esc(p.name)}</b><div class="rb"><button data-act="aiUse" data-mode="append" data-i="${i}">＋ 加這段</button></div></div><div class="c">${esc(p.bars)}</div><div class="c">${esc(p.time)}</div><div class="mono">${esc(p.chords)}</div><div class="nc">${p.notes.map(n=>`<div class="nl"><span class="tg" style="${tgs(n.inst)}">${esc(n.inst)}</span><span class="nt">${esc(n.text)}</span></div>`).join('')}</div></div>`).join('');
+  const rows=dr.sections.map((p,i)=>`<div class="tr"><div class="nmc"><b>${esc(p.name)}</b><div class="rb"><button data-act="aiUse" data-mode="append" data-i="${i}">＋ 加這段</button></div></div><div class="c">${esc(p.bars)}</div><div class="mono">${esc(p.chords)}</div><div class="nc">${p.notes.map(n=>`<div class="nl"><span class="tg" style="${tgs(n.inst)}">${esc(n.inst)}</span><span class="nt">${esc(n.text)}</span></div>`).join('')}</div><div class="c tc">${esc(p.time)}</div></div>`).join('');
   return `<div class="aibox"><div class="row" style="flex-wrap:wrap;gap:6px"><b class="grow" style="color:#C4B5FD">AI 草稿・待確認</b>${hasSecs?'<button class="btn" data-act="aiUse" data-mode="replace">全部取代目前段落</button><button class="btn" data-act="aiUse" data-mode="append">全部加在後面</button>':'<button class="btn" data-act="aiUse" data-mode="replace">全部採用</button>'}<button class="btn" data-act="aiDrop">丟掉</button></div>
   <div class="muted" style="margin-top:6px;font-size:12px;line-height:1.5">${info}${dr.summary?'<br>'+esc(dr.summary):''}<br>AI 聽和弦常會錯，寫進去的提醒會標「〔AI 待確認〕」，確認過再改掉。</div>
-  <div class="tbl" style="margin-top:8px"><div class="tr th"><div>段落</div><div>小節</div><div>時間</div><div>和弦</div><div class="nc">提醒</div></div>${rows}</div></div>`;
+  <div class="tbl" style="margin-top:8px"><div class="tr th"><div>段落</div><div>小節</div><div>和弦</div><div class="nc">提醒</div><div class="tc">時間</div></div>${rows}</div></div>`;
 }
 async function aiUse(ds){
   const it=S.svc.items[S.idx],q=it.q,qid=q.曲序ID,dr=S.aiDraft[qid];if(!dr)return;
