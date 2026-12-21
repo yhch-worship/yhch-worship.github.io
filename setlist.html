@@ -150,6 +150,8 @@ select.ci.tg{width:auto;max-width:64px;padding:1px 4px;-webkit-appearance:none;a
 .etk.etb2,.etk.etnew{align-items:flex-start;gap:4px;padding:2px 0}
 .etsel{flex-shrink:0;font:inherit;font-size:11px;font-weight:700;padding:2px 2px;border:0;border-radius:5px;margin:4px 0 0 4px;max-width:76px;cursor:pointer}
 .etnew .etsel{opacity:.55}.etnew:focus-within .etsel,.etnew .etsel:focus{opacity:1}
+/* 電腦：已經有提醒的格子，「＋ 再加一則」滑過那一列或點進去才出現，表格不會被撐長 */
+@media (hover:hover){.etr:not(:hover):not(:focus-within) .etn:has(.etb2) .etnew{display:none}}
 .etx{flex-shrink:0;border:0;background:none;color:#98A2AD;font-size:15px;line-height:1;padding:6px 6px 0;cursor:pointer}.etx:hover{color:#B42318}
 .etb.on{background:var(--ink);color:#fff;border-color:var(--ink)}
 #etSide{position:fixed;top:0;right:0;bottom:0;width:40vw;max-width:720px;z-index:30;background:var(--bg);border-left:1px solid var(--line);overflow:auto;padding:12px 14px 24px;box-sizing:border-box}
