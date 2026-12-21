@@ -198,10 +198,16 @@ body.hasside #app{margin-right:min(40vw,720px)}
 .snav button{flex:1;height:48px;border-radius:12px;border:1px solid var(--dkline);background:var(--dk3);color:var(--dkink);font-size:17px;font-weight:700}
 .snav button[disabled]{opacity:.35}
 .snav span{min-width:48px;text-align:center;color:var(--dksub);font-size:13px}
-/* 分享曲序按鈕（聚會頁標題下方，小小一顆） */
+/* 總表模式、單曲模式（聚會頁標題右邊） */
 .svcact{display:flex;gap:8px;margin-top:10px}
 .h2act{display:flex;align-items:flex-end;justify-content:space-between;gap:8px}.h2act .chip{letter-spacing:.04em;margin-bottom:-2px}.newsvc{margin-top:12px}
 .svchead{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px}.svchead .svct{flex:1 1 auto;min-width:0}.svchead .svcact{margin-top:0;flex:0 0 auto}
+/* Line分享曲序（聚會頁最下面） */
+.sharezone{margin-top:28px;padding-top:18px;border-top:1px solid var(--line);text-align:center}
+.sharebtn{font:inherit;font-size:16px;min-height:48px;width:100%;max-width:360px;padding:0 18px;border:1px solid #06C755;background:transparent;color:#05A847;cursor:pointer;letter-spacing:.06em}
+.sharebtn:active{background:#06C755;color:#fff}
+.sharezone .muted{font-size:13px;margin-top:8px;line-height:1.7}
+.sharezone+.delzone{margin-top:8px}
 /* 刪除草稿 */
 .delzone{margin-top:28px;padding-top:18px;border-top:1px solid var(--line);text-align:center}
 .delbtn{font:inherit;font-size:15px;min-height:44px;padding:0 18px;border:1px solid #B42318;background:transparent;color:#B42318;cursor:pointer;letter-spacing:.06em}
@@ -311,7 +317,7 @@ function viewSvc(){
   const inp=(tab,id,f,v,ph,st)=>`<input class="f" data-tab="${tab}" data-id="${esc(id)}" data-field="${f}" value="${esc(v)}" placeholder="${esc(ph||'')}" style="${st||''}">`;
   let h=topBar(fmtDate(s.日期)+' '+s.類型,E?'toggleEdit':'toList',true)+'<div class="wrap'+(E?' wide':'')+'">';
   h+=`<div class="sec"><div class="card">${E?`<div class="row" style="flex-wrap:wrap">${inp('聚會',s.聚會ID,'日期',s.日期,'yyyy-mm-dd','flex:1 1 130px')}${inp('聚會',s.聚會ID,'類型',s.類型,'類型','flex:1 1 110px')}${inp('聚會',s.聚會ID,'團別',s.團別,'團別','flex:0 1 80px')}<select class="f" data-tab="聚會" data-id="${esc(s.聚會ID)}" data-field="狀態" style="flex:0 1 90px">${['草稿','定稿'].map(x=>`<option ${x===s.狀態?'selected':''}>${x}</option>`).join('')}</select></div><div style="margin-top:8px">${inp('聚會',s.聚會ID,'備註',s.備註,'備註')}</div>`
-   :`<div class="svchead"><div class="svct"><div style="font-size:22px;font-weight:700">${esc(s.類型)}${(s.團別&&s.團別!=='OPEN'?'・'+esc(s.團別)+(/^[ABCD]$/.test(s.團別)?' 團':''):'')} ${s.狀態==='草稿'?'<span class="badge w">草稿</span>':''}</div><div class="muted">${esc(s.日期)}・${d.items.length} 首${s.備註?'・'+esc(s.備註):''}</div></div><div class="svcact"><button data-act="toggleEdit">編輯曲序總表</button>${d.items.length?'<button data-act="share">分享曲序</button>':''}</div></div>`}</div></div>`;
+   :`<div class="svchead"><div class="svct"><div style="font-size:22px;font-weight:700">${esc(s.類型)}${(s.團別&&s.團別!=='OPEN'?'・'+esc(s.團別)+(/^[ABCD]$/.test(s.團別)?' 團':''):'')} ${s.狀態==='草稿'?'<span class="badge w">草稿</span>':''}</div><div class="muted">${esc(s.日期)}・${d.items.length} 首${s.備註?'・'+esc(s.備註):''}</div></div><div class="svcact"><button data-act="toggleEdit">總表模式</button>${d.items.length?'<button data-act="openSong" data-i="0">單曲模式</button>':''}</div></div>`}</div></div>`;
   // 編制
   h+=`<div class="sec"><div class="h2">這場的編制與麥克風</div><div class="card">${d.lineup.length?'':'<div class="muted">還沒有填編制</div>'}${d.lineup.map(m=>E?`<div class="row" style="margin-bottom:8px"><input class="f" list="posList" data-tab="編制" data-id="${esc(m.編制ID)}" data-field="位置" value="${esc(m.位置)}" style="flex:0 0 96px"><input class="f grow" data-tab="編制" data-id="${esc(m.編制ID)}" data-field="同工" value="${esc(m.同工)}" placeholder="同工"><input class="f" data-tab="編制" data-id="${esc(m.編制ID)}" data-field="頻道" value="${esc(m.頻道)}" placeholder="頻道" style="flex:0 0 64px"><button class="x" data-act="del" data-tab="編制" data-id="${esc(m.編制ID)}" aria-label="移除">×</button></div>`
    :`<div class="row" style="min-height:32px"><span style="width:72px;font-weight:700;font-size:14px;color:#1E3A8A">${esc(m.位置)}</span><span class="grow">${esc(m.同工)}</span>${m.頻道?`<span class="badge">CH ${esc(m.頻道)}</span>`:''}</div>`).join('')}
@@ -333,6 +339,7 @@ function viewSvc(){
   if(E)h+=`<div class="card" style="margin-top:12px"><div class="h2">加一首歌</div><input class="f" id="addSong" list="songList" placeholder="輸入歌名搜尋"><datalist id="songList">${(S.songs||[]).map(x=>`<option value="${esc(x.name)}">${x.count?'用過 '+x.count+' 次，最近 '+esc(x.last):'還沒唱過'}</option>`).join('')}</datalist>
    <div class="row" style="margin-top:8px"><input class="f" id="addKey" placeholder="調性（選填）" style="width:120px"><label class="row grow" style="font-size:14px"><input type="checkbox" id="addCopy" checked> 套用這首歌上次的編排</label><button class="btn p" data-act="addSong">加入</button></div></div>`;
   h+='</div>';
+  if(d.items.length)h+=`<div class="sec sharezone"><button class="sharebtn" data-act="share">Line分享曲序</button><div class="muted">手機會跳出分享選單，選 LINE 就好；電腦會先複製文字，到 LINE 貼上。</div></div>`;
   return h+delZone(s)+'</div>';
 }
 /* 草稿才能整場刪除（定稿的要先改回草稿，避免誤刪） */
