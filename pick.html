@@ -108,6 +108,7 @@ details.src summary{cursor:pointer;color:var(--sub)}
 @media(min-width:760px){.dfix,.dx,.kx{padding-left:52px}}
 .sug.new{color:var(--blue);font-weight:700;background:#F5F8FF}
 .newq{margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)}
+.newq>span{flex:1 0 auto;white-space:nowrap}.newq .btn{flex:1 1 auto}
 .ytl{display:flex;align-items:center;gap:8px;margin-top:8px;padding:8px 10px;background:#FEF2F2;border-radius:8px;font-size:13px}
 .ytl>span:first-child{color:#DC2626}
 .ytl a{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink)}
@@ -143,7 +144,8 @@ details.src summary{cursor:pointer;color:var(--sub)}
 .kpk .chip{min-width:44px;height:38px;padding:0 10px}
 .kpk .lab{font-size:12px;color:var(--sub);margin:2px 0 6px}
 .num[data-drag]{touch-action:none;cursor:grab;position:relative;user-select:none;-webkit-user-select:none;padding:0 6px;margin-left:-6px;box-sizing:content-box}
-.num[data-drag]::after{content:"⋮⋮";position:absolute;left:-14px;font-size:10px;letter-spacing:-2px;color:#B6B6B0}
+.num[data-drag]::after{content:"⋮⋮";position:absolute;left:-26px;top:-4px;width:22px;height:38px;display:flex;align-items:center;justify-content:center;font-size:18px;letter-spacing:-5px;color:#8C8C86}
+.drow .dh{padding-left:34px}
 .drow.dragging{opacity:.85;box-shadow:0 8px 24px rgba(0,0,0,.15);position:relative;z-index:3}
 .drow.ins-top{box-shadow:0 -3px 0 var(--pri,#0F7C73)}
 .drow.ins-bot{box-shadow:0 3px 0 var(--pri,#0F7C73)}
