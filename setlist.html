@@ -540,7 +540,9 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
     clearInterval(metT);S.metro=false;S.edit=false;S.tbl=false;S.etSide=null;go('svc');break;}   /* 排練模式按 ← 一律回到聚會頁 */
   case 'openSong':go('song',{idx:+ds.i});break;
   case 'etSide':{const i=+ds.i,it=S.svc.items[i];if(!it)break;
-    if(window.innerWidth<900){if(ds.k==='chart')S.chartOpen=true;go('song',{idx:i});break;}
+    if(window.innerWidth<900){   /* 手機：直接開新分頁看樂譜／影片，不跳到排練模式 */
+      const x=ds.k==='chart'?it.charts[0]:(it.videos.find(v=>v.影片ID===it.q.本次參考影片)||it.videos[0]);
+      if(x&&x.連結)window.open(safeUrl(x.連結),'_blank','noopener');break;}
     const q=it.q.曲序ID,k=ds.k;if(!S.etSide||S.etSide.qid!==q)S.etSide={qid:q,vid:false,chart:false};
     S.etSide[k]=!S.etSide[k];if(!S.etSide.vid&&!S.etSide.chart)S.etSide=null;render();break;}
   case 'etSideX':S.etSide=null;render();break;
