@@ -423,6 +423,7 @@ function secOf(t){const m=String(t||'').match(/(\d{1,2}):(\d{2})/);return m?+m[1
 function songParts(){
   const d=S.svc,n=d.items.length;if(!n)return null;
   if(S.idx>=n)S.idx=n-1;
+  if(!instList().includes(S.inst))S.inst='全部';   /* 換到沒有這個樂器的聚會：回到全部，提醒才不會不見 */
   const it=d.items[S.idx],q=it.q,E=S.edit,sh=S.shift[q.曲序ID]||0,key=shownKey(q),nx=d.items[S.idx+1];
   const defV=q.本次參考影片,cur=S.curVid[q.曲序ID]||defV||(it.videos[0]&&it.videos[0].影片ID),off=!!(defV&&cur!==defV);
   const inp=(tab,id,f,v,ph,st)=>`<input class="f" data-tab="${tab}" data-id="${esc(id)}" data-field="${f}" value="${esc(v)}" placeholder="${esc(ph||'')}" style="${st||''}">`;
@@ -469,7 +470,8 @@ function songParts(){
       h+=`<div class="nc">${p.notes.map(nn=>`<div class="nl"><select class="ci tg" style="${tgs(nn.樂器)}" data-tab="提醒" data-id="${esc(nn.提醒ID)}" data-field="樂器">${[...new Set(['樂團',...opts,nn.樂器])].map(o=>`<option ${o===nn.樂器?'selected':''}>${esc(o)}</option>`).join('')}</select><textarea class="ci" rows="1" data-tab="提醒" data-id="${esc(nn.提醒ID)}" data-field="內容">${esc(nn.內容)}</textarea><button class="xx" data-act="del" data-tab="提醒" data-id="${esc(nn.提醒ID)}" aria-label="刪除提醒">×</button></div>`).join('')}<button class="add" data-act="addNote" data-id="${esc(p.段落ID)}">＋ ${esc(S.inst!=='全部'?S.inst:'提醒')}</button></div><div class="tc">${ci(p.段落ID,'時間點',p.時間點,'0:00','c')}</div>`;
     }else{
       h+=`<b>${esc(p.段落名)}</b></div><div class="c">${esc(p.小節數)}</div><div class="mono">${esc(transpose(p.和弦,sh,key))}</div>`;
-      let nh=p.notes.map(nn=>{const dim=S.inst!=='全部'&&nn.樂器!==S.inst&&!ALWAYS.includes(nn.樂器);return `<div class="nl" style="opacity:${dim?.28:1}" title="${esc(nn.修改者&&nn.修改者!=='舊流程表匯入'?nn.修改者+'・'+nn.修改時間:'')}"><span class="tg" style="${tgs(nn.樂器)}">${esc(nn.樂器)}</span><span class="nt">${esc(nn.內容)}</span></div>`;}).join('');
+      /* 選了樂器：只留那個樂器和「樂團／全團」的提醒，其他不顯示 */
+      let nh=p.notes.filter(nn=>S.inst==='全部'||nn.樂器===S.inst||ALWAYS.includes(nn.樂器)).map(nn=>`<div class="nl" title="${esc(nn.修改者&&nn.修改者!=='舊流程表匯入'?nn.修改者+'・'+nn.修改時間:'')}"><span class="tg" style="${tgs(nn.樂器)}">${esc(nn.樂器)}</span><span class="nt">${esc(nn.內容)}</span></div>`).join('');
       if(S.inst==='音控')nh+=hintsFor(p).map(t=>`<div class="nl"><span class="tg" style="background:#33303F;color:#DCD6F0">自動</span><span class="nt">${esc(t)}</span></div>`).join('');
       h+=`<div class="nc">${nh}</div><div class="c tc">${p.時間點?`<button class="tj ${canJump?'go':''}" data-act="seek" data-t="${ts}" ${canJump?'':'disabled'}>${esc(p.時間點)}</button>`:''}</div>`;
     }
