@@ -51,9 +51,12 @@ button{cursor:pointer}
 .ulab:first-child{margin-top:0}
 .uin{width:100%;height:48px;border:1px solid var(--line);border-radius:0;padding:0 12px;font-size:16px;background:#fff;color:var(--ink);outline:none;-webkit-appearance:none}
 .uin:focus{border-color:var(--ink)}
-.yu .yui{height:48px;margin-top:6px;border:1px solid var(--line);padding:0 12px;font-size:16px;background:#fff}
+.yu{margin-top:18px}
+.yu label{font-size:13px;letter-spacing:.04em}
+.yu .yui{height:48px;margin-top:6px;border:1px solid var(--line);padding:0 12px;font-size:16px;letter-spacing:normal;background:#fff}
 .yu .yui:focus{border-color:var(--ink)}
-.yus button{background:#fff}
+.yus{gap:6px;margin-top:6px}
+.yus button{min-height:38px;height:38px;border-color:var(--line);background:#fff;font-size:14px}
 .sugg{border:1px solid var(--line);border-top:0;background:#fff}
 .sugg button{display:block;width:100%;text-align:left;background:none;border:0;border-top:1px solid #EEEEEA;padding:10px 12px;font-size:15px;color:var(--ink)}
 .sugg button:first-child{border-top:0}
@@ -378,7 +381,7 @@ function renderUp(){
   if(UPID&&SONGS){if(!U.song&&!U.newName)U.song=SONGS.find(o=>o.id===UPID)||null;UPID='';}
   const pick=document.getElementById('uPick');
   if(U.song||U.newName){const s=U.song;
-    pick.innerHTML=`<div class="chosen"><div class="nm">${esc(s?s.name:U.newName)}<small>${s?[s.unit,s.charts.length?'已經有 '+s.charts.length+' 份譜':'還沒有譜'].filter(Boolean).map(esc).join('・'):'新歌：上傳時會一起加進歌單'}</small></div><button id="uRe">換一首</button></div>${s?'':`<div style="margin-top:12px">${YH_UNIT.html(U.unit,'id="uUnit"')}</div>`}`;
+    pick.innerHTML=`<div class="chosen"><div class="nm">${esc(s?s.name:U.newName)}<small>${s?[s.unit,s.charts.length?'已經有 '+s.charts.length+' 份譜':'還沒有譜'].filter(Boolean).map(esc).join('・'):'新歌：上傳時會一起加進歌單'}</small></div><button id="uRe">換一首</button></div>${s?'':`${YH_UNIT.html(U.unit,'id="uUnit"')}`}`;
     const ui=document.getElementById('uUnit');if(ui)ui.oninput=()=>{U.unit=ui.value;};
     document.getElementById('uRe').onclick=()=>{U.song=null;U.newName='';U.unit='';renderUp();const i=document.getElementById('uSong');if(i)i.focus();};
   }else if(!document.getElementById('uSong')){

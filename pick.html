@@ -7,7 +7,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>選歌｜YHCH 敬拜</title>
 <script src="app.js?v=20261220b"></script>
-<script src="unit.js?v=20261223a"></script>
 <style>
 :root{--bg:#F3F5F7;--card:#FFFFFF;--ink:#14202B;--sub:#5B6875;--line:#DCE2E8;--blue:#1D4ED8;--gold:#F5B83D;--hl:#FEF3C7;--red:#B91C1C}
 *{box-sizing:border-box}
@@ -507,8 +506,6 @@ function rowHtml(it,i){
       <div class="muted" style="font-size:12px;margin-top:6px">要轉調（例如 F-G）請點這首展開，在「調」的框打字。</div></div>`;}
   if(!s&&it.isNew&&it.alt&&!open){const cs=(it.cands||[]).map(id=>SONG[id]).filter(Boolean);
     if(cs.length)h+=`<div class="dfix"><div class="chips" style="gap:6px;align-items:center"><span class="muted">可能是組曲，先當新歌。不是新歌？</span>${cs.map(c=>`<button class="chip s" data-act="pick" data-u="${it.uid}" data-id="${esc(c.id)}">${esc(c.name)}</button>`).join('')}</div></div>`;}
-  /* 新歌：可以順手填創作單位，不填也能建立 */
-  if(!s&&it.isNew&&it.name)h+=`<div class="dfix">${YH_UNIT.html(it.unit,`data-unit="${it.uid}"`)}</div>`;
   /* 自動對到的歌名和原文不一樣（打錯字或寫法不同）：讓人一鍵改成新歌 */
   if(s&&it.orig&&norm(it.orig)!==norm(s.name))h+=`<div class="dfix"><div class="chips" style="gap:6px;align-items:center"><span class="muted">原文寫〈${esc(it.orig)}〉，自動對到這首。</span><button class="chip s" data-act="origNew" data-u="${it.uid}">其實是新歌〈${esc(it.orig)}〉</button></div></div>`;
   // 要確認的：直接顯示選項
@@ -555,7 +552,6 @@ async function fetchTitles(){
 /* ================= 事件 ================= */
 /* 打中文時（注音、拼音選字中）不要動作，選完字才更新，避免字重複或被搶去選歌 */
 function onType(el){
-  if(el.dataset&&el.dataset.unit){const it=itemOf(el.dataset.unit);if(it){it.unit=el.value;saveDraft();}}
   if(el.id==='q'){P.q=el.value;P.song=null;P.vid=0;renderRes();}
   if(el.id==='paste'){P.d.text=el.value;saveDraft();}
   if(el.dataset&&el.dataset.sug){const box=document.querySelector('.sugs[data-for="'+el.dataset.sug+'"]');if(box)box.innerHTML=sugHtml(el.value);}
@@ -655,11 +651,6 @@ async function create(){
     for(let i=0;i<D.items.length;i++){const it=D.items[i],a=r.added&&r.added[i];if(!a||!a.songId||!(it.yts||[]).length)continue;
       const have=((SONG[a.songId]||{}).v||[]).map(v=>ytIds(v.u)[0]);
       for(const id of it.yts){if(have.includes(id))continue;try{await run('addRow','參考影片',{歌曲ID:a.songId,標題:((it.ytT||{})[id]||'參考影片').slice(0,120),連結:ytUrl(id)});}catch(_){}}}
-    /* 新歌的創作單位 */
-    let uBad=0;
-    for(let i=0;i<D.items.length;i++){const it=D.items[i],a=r.added&&r.added[i];if(!it.unit||SONG[it.songId]||!a||!a.songId||SONG[a.songId])continue;
-      try{await YH_UNIT.save({歌曲ID:a.songId},it.unit);}catch(_){uBad++;}}
-    if(uBad)toast('歌已寫入，但有 '+uBad+' 首的創作單位沒存到，請到完整版找譜頁補',true);
     /* 速度：寫完後把貼上的速度填進每首的曲序（後端建立時不會帶速度） */
     if(D.items.some(it=>it.tempo)){try{const sv=await run('getService',r.id),qs=(sv&&sv.items||[]).slice(-D.items.length);
       await Promise.all(D.items.map((it,i)=>{const q=qs[i]&&qs[i].q;if(!it.tempo||!q||!q.曲序ID||String(q.速度||'')===String(it.tempo))return null;
