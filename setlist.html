@@ -7,7 +7,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>曲序｜YHCH 敬拜</title>
 <script src="app.js?v=20261220b"></script>
-<script src="unit.js?v=20261223a"></script>
 <style>
 :root{--bg:#F3F5F7;--card:#FFFFFF;--ink:#14202B;--sub:#5B6875;--line:#DCE2E8;--blue:#1D4ED8;--amber:#B45309;
 --dk:#0F1419;--dk2:#161D25;--dk3:#1A222C;--dkline:#36465A;--dkink:#E6EDF3;--dksub:#9AA7B4;--gold:#F5B83D}
@@ -252,7 +251,6 @@ body.hasside #app{margin-right:min(40vw,720px)}
 .ask .bd b{color:#B42318}
 .ask .bt{display:flex;gap:10px;margin-top:18px}
 .ask .bt button{flex:1;min-height:46px;font:inherit;font-size:16px;cursor:pointer;border:1px solid var(--ink);background:transparent;color:var(--ink)}
-.ask .bt .ok{background:var(--ink);color:#fff}
 .ask .bt .go{background:#B42318;border-color:#B42318;color:#fff}
 .svcact button{font:inherit;font-size:13px;font-weight:700;padding:6px 12px;border-radius:16px;border:1px solid var(--line);background:#fff;color:#33414E;cursor:pointer}
 .dark .wrap{padding-bottom:96px}
@@ -388,15 +386,10 @@ function viewSvc(){
 function delZone(s){if(s.狀態!=='草稿')return '';
   return `<div class="sec delzone"><button class="delbtn" data-act="delSvc">刪除這份草稿</button><div class="muted">整場聚會會一起刪掉，只有草稿能刪。</div></div>`;}
 /* 畫面中間的確認框（比瀏覽器的 confirm 清楚） */
-function ask(title,body,okTxt,okCls){return new Promise(res=>{const w=document.createElement('div');w.className='ask';
-  w.innerHTML=`<div class="box" role="dialog" aria-modal="true"><div class="tt">${title}</div><div class="bd">${body}</div><div class="bt"><button data-k="0">取消</button><button class="${okCls||'go'}" data-k="1">${okTxt}</button></div></div>`;
+function ask(title,body,okTxt){return new Promise(res=>{const w=document.createElement('div');w.className='ask';
+  w.innerHTML=`<div class="box" role="dialog" aria-modal="true"><div class="tt">${title}</div><div class="bd">${body}</div><div class="bt"><button data-k="0">取消</button><button class="go" data-k="1">${okTxt}</button></div></div>`;
   const done=v=>{w.remove();res(v);};w.addEventListener('click',e=>{if(e.target===w)done(false);const b=e.target.closest('button[data-k]');if(b){e.stopPropagation();done(b.dataset.k==='1');}});
   document.body.appendChild(w);w.querySelector('button[data-k="0"]').focus();});}
-/* 歌庫沒有這首：確認要新增，順便可以填創作單位（選填） */
-async function askNewSong(name){let unit='';const on=e=>{if(e.target.id==='nsUnit')unit=e.target.value;};
-  document.addEventListener('input',on);
-  const ok=await ask(`新增〈${esc(name)}〉這首歌？`,'歌庫裡還沒有這首。'+`<div style="margin-top:12px">${YH_UNIT.html('','id="nsUnit"')}</div>`,'新增','ok');
-  document.removeEventListener('input',on);return ok?{unit}:null;}
 async function delSvc(){const d=S.svc,s=d.service,id=s.聚會ID;if(s.狀態!=='草稿')return;
   const nSec=d.items.reduce((n,it)=>n+it.sections.length,0),nNote=d.items.reduce((n,it)=>n+it.sections.reduce((m,p)=>m+p.notes.length,0),0);
   const name=esc(fmtDate(s.日期)+' '+s.類型+((s.團別&&s.團別!=='OPEN'?'・'+s.團別+(/^[ABCD]$/.test(s.團別)?' 團':''):'')));
@@ -609,7 +602,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
   case 'del':if(ds.confirm&&!confirm(ds.confirm))break;localDel(ds.tab,ds.id);render();await save('deleteRow',ds.tab,ds.id).catch(e=>{reloadSvc();throw e;});toast('已刪除');if(ds.tab==='曲序')S.services=null;break;
   case 'move':localMove(ds.tab,ds.id,+ds.dir);render();await save('moveRow',ds.tab,ds.id,+ds.dir).catch(e=>{reloadSvc();throw e;});break;
   case 'addSong':{const name=$('#addSong').value.trim();if(!name)break;let song=(S.songs||[]).find(x=>x.name===name);
-    if(!song){const nw=await askNewSong(name);if(!nw)break;const ns=await save('createSong',name);YH_UNIT.save(ns,nw.unit).catch(()=>toast('歌已新增，但創作單位沒存到',true));song={id:ns.歌曲ID,name};S.songs=null;run('listSongs').then(x=>S.songs=x);}
+    if(!song){if(!confirm('資料庫裡沒有〈'+name+'〉，要新增這首歌嗎？'))break;const ns=await save('createSong',name);song={id:ns.歌曲ID,name};S.songs=null;run('listSongs').then(x=>S.songs=x);}
     const d=S.svc,tmp=tmpId(),key=$('#addKey').value.trim(),ph={q:{曲序ID:tmp,聚會ID:d.service.聚會ID,歌曲ID:song.id,調性:key,順序:String(d.items.length+1)},song:{歌曲ID:song.id,歌名:song.name},sections:[],videos:[],charts:[],loading:1};
     d.items.push(ph);$('#addSong').value='';render();
     save('addSongToService',d.service.聚會ID,song.id,key,$('#addCopy').checked).then(r=>{remap(tmp,r.q.曲序ID);const i=d.items.indexOf(ph);
