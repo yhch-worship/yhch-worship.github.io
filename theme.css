@@ -54,7 +54,7 @@ a.ch{border-radius:0;background:transparent;border:1px solid var(--ink);color:va
 input.f,select.f,textarea.f{border-radius:0;border:0;border-bottom:1px solid #BDBDB8;background:transparent;padding-left:2px}
 input.f:focus,select.f:focus,textarea.f:focus{outline:0;border-bottom-color:var(--ink)}
 .svcact button{border-radius:0;border:1px solid var(--ink);background:transparent;font-weight:400;letter-spacing:.08em}
-/* 排練模式：純黑、細線 */
+/* 單曲模式：純黑、細線 */
 .dark{--dk:#0A0A0A;--dk2:#111;--dk3:#0A0A0A;--dkline:#2A2A2A;--dkink:#EDEDED;--dksub:#8C8C8C;--gold:#C9A66B}
 .dark .bar{background:#0A0A0A;color:#EDEDED;border-bottom-color:#2A2A2A}
 .dark .bar > button{border-color:#EDEDED;color:#EDEDED}
@@ -63,7 +63,7 @@ input.f:focus,select.f:focus,textarea.f:focus{outline:0;border-bottom-color:var(
 .dark .card{border:0;border-bottom:1px solid #2A2A2A}
 .dark .btn,.dark .chip{border-radius:0}
 .dark .h2{border-bottom-color:#EDEDED}
-/* 修正：調性徽章、首頁鈕、排練切換 */
+/* 修正：調性徽章、首頁鈕、單曲模式切換 */
 body .badge.k{background:transparent!important;border:1px solid var(--ink);color:var(--ink)!important;font-weight:500}
 body .bar a.yhhome{padding:0;height:38px;width:38px;line-height:1;border-radius:0;display:inline-flex;align-items:center;justify-content:center}
 .dark .cvsw button{border-radius:0;height:36px;border:0;border-bottom:1px solid #2A2A2A;background:transparent;color:#7A7A7A;font-weight:400;letter-spacing:.12em}
@@ -113,7 +113,7 @@ html[data-fs="l"] body{zoom:1.15}
 .fsw span{font-size:14px;color:var(--sub);letter-spacing:.16em;margin-right:12px}
 .fsw button{min-width:48px;min-height:44px;border:1px solid var(--ink);background:transparent;color:var(--ink);font-size:16px;border-radius:0;margin-left:-1px}
 .fsw button.on{background:var(--ink);color:#fff}
-/* 排練模式：字放大 */
+/* 單曲模式：字放大 */
 .dark .tr>div{font-size:17px;line-height:1.7}
 .dark .tr.th>div{font-size:13px}
 .dark .nmc b{font-size:18px}

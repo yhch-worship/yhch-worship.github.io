@@ -15,7 +15,7 @@
 
   /* 主頁上的功能卡片 */
   window.YH_TOOLS = [
-    { page: 'setlist', icon: '📋', name: '曲序', desc: '每場的歌、調性，還有排練模式' },
+    { page: 'setlist', icon: '📋', name: '曲序', desc: '每場的歌、調性，還有單曲模式' },
     { page: 'pick', icon: '🎵', name: '選歌', desc: '查唱過幾次、常用調' },
     { page: 'charts', icon: '🎼', name: '找譜', desc: '依歌名或樂器找譜' }
   ];

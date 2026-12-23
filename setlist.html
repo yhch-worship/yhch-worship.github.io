@@ -45,7 +45,7 @@ input.f,select.f,textarea.f{width:100%;border:1px solid var(--line);border-radiu
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#14202B;color:#fff;padding:10px 16px;border-radius:20px;font-size:14px;z-index:20;max-width:90%}
 .toast.err{background:#B91C1C}
 .loading{padding:40px;text-align:center;color:var(--sub)}
-/* 排練模式（深色） */
+/* 單曲模式（深色） */
 .dark{background:var(--dk);color:var(--dkink);min-height:100vh}
 .dark .card{background:var(--dk3);box-shadow:none}
 .dark .muted{color:var(--dksub)}
@@ -199,7 +199,7 @@ body.hasside #app{margin-right:min(40vw,720px)}
  .sgrid.open .sl{display:none}
  .sgrid.open .sr{display:flex;height:calc(100vh - 186px);margin:0 8px}
 }
-/* 排練模式：上一首／下一首固定在畫面底部 */
+/* 單曲模式：上一首／下一首固定在畫面底部 */
 .snav{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;align-items:center;gap:8px;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:var(--dk);border-top:1px solid var(--dkline)}
 .snav button{flex:1;height:48px;border-radius:12px;border:1px solid var(--dkline);background:var(--dk3);color:var(--dkink);font-size:17px;font-weight:700}
 .snav button[disabled]{opacity:.35}
@@ -350,7 +350,7 @@ function viewList(){
 function viewSvc(){
   const d=S.svc,s=d.service,E=S.edit;
   const inp=(tab,id,f,v,ph,st)=>`<input class="f" data-tab="${tab}" data-id="${esc(id)}" data-field="${f}" value="${esc(v)}" placeholder="${esc(ph||'')}" style="${st||''}">`;
-  const T=S.tbl||E;   /* 看總表：先用看的，右上角「編輯」才能改（跟排練模式一樣） */
+  const T=S.tbl||E;   /* 看總表：先用看的，右上角「編輯」才能改（跟單曲模式一樣） */
   let h=topBar(fmtDate(s.日期)+' '+s.類型,E?'toggleEdit':T?'tblX':'toList',!T)+'<div class="wrap'+(T?' wide':'')+'">';
   h+=`<div class="sec"><div class="card">${E?`<div class="row" style="flex-wrap:wrap">${inp('聚會',s.聚會ID,'日期',s.日期,'yyyy-mm-dd','flex:1 1 130px')}${inp('聚會',s.聚會ID,'類型',s.類型,'類型','flex:1 1 110px')}${inp('聚會',s.聚會ID,'團別',s.團別,'團別','flex:0 1 80px')}<select class="f" data-tab="聚會" data-id="${esc(s.聚會ID)}" data-field="狀態" style="flex:0 1 90px">${['草稿','定稿'].map(x=>`<option ${x===s.狀態?'selected':''}>${x}</option>`).join('')}</select></div><div style="margin-top:8px">${inp('聚會',s.聚會ID,'備註',s.備註,'備註')}</div>`
    :`<div class="svchead"><div class="svct"><div style="font-size:22px;font-weight:700">${esc(s.類型)}${(s.團別&&s.團別!=='OPEN'?'・'+esc(s.團別)+(/^[ABCD]$/.test(s.團別)?' 團':''):'')} ${s.狀態==='草稿'?'<span class="badge w">草稿</span>':''}</div><div class="muted">${esc(s.日期)}・${d.items.length} 首${s.備註?'・'+esc(s.備註):''}</div></div>${T?'':`<div class="svcact"><button data-act="tblOpen">看總表</button>${d.items.length?'<button data-act="openSong" data-i="0">看單曲</button>':''}</div>`}</div>`}</div></div>`;
@@ -502,7 +502,7 @@ function afterSong(){
   const v=it.videos.find(x=>x.影片ID===cur);if(!v||!$('#yt'))return;
   const id=vidId(v.連結);if(!id){$('#yt').innerHTML='<div class="muted" style="padding:12px">這個連結無法嵌入，<a href="'+esc(safeUrl(v.連結))+'" target="_blank" rel="noopener">在 YouTube 開啟</a></div>';return;}
   ytWant=id;player=null;
-  /* 先放縮圖，點了才載入 YouTube 播放器（手機開排練模式比較快）；播放清單沒有縮圖就直接載入 */
+  /* 先放縮圖，點了才載入 YouTube 播放器（手機開單曲模式比較快）；播放清單沒有縮圖就直接載入 */
   if(id.v)$('#yt').innerHTML='<button class="ytp" data-act="ytLoad" aria-label="播放影片"><img src="https:'+'/'+'/i.ytimg.com/vi/'+id.v+'/hqdefault.jpg" alt=""><span>▶</span></button>';
   else ytStart();
 }
@@ -573,7 +573,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
   case 'openSvc':S.tbl=false;openSvc(ds.id);break;
   case 'toList':S.view='list';if(!S.services){render();S.services=await run('listServices');LS.set('list',S.services);}go('list');prefetch();break;
   case 'toSvc':{const ae=document.activeElement;if(ae&&ae.blur)ae.blur();   /* 編輯中先把正在打的那格存起來 */
-    clearInterval(metT);S.metro=false;S.edit=false;S.tbl=false;S.etSide=null;go('svc');break;}   /* 排練模式按 ← 一律回到聚會頁 */
+    clearInterval(metT);S.metro=false;S.edit=false;S.tbl=false;S.etSide=null;go('svc');break;}   /* 單曲模式按 ← 一律回到聚會頁 */
   case 'openSong':go('song',{idx:+ds.i});break;
   case 'etSide':{const i=+ds.i,it=S.svc.items[i];if(!it)break;
     if(window.innerWidth<900){S.etSide={qid:it.q.曲序ID,vid:ds.k==='vid',chart:ds.k==='chart'};render();break;}   /* 手機：同一頁跳出全螢幕視窗，按 × 回總表 */
@@ -715,7 +715,7 @@ function etHtml(d,ro){
   <div class="muted" style="margin-bottom:8px">點格子打字，離開就存；清空就刪掉。</div></div>
   <div class="etw" id="et"><div class="ett" style="min-width:${minW}px">`;
   d.items.forEach((it,i)=>{const q=it.q,nx=d.items[i+1];
-    h+=`<div class="ets"><div class="in"><span class="num">${i+1}</span><button class="etname" data-act="openSong" data-i="${i}" title="打開排練模式">${esc(it.song.歌名)}</button>
+    h+=`<div class="ets"><div class="in"><span class="num">${i+1}</span><button class="etname" data-act="openSong" data-i="${i}" title="打開單曲模式">${esc(it.song.歌名)}</button>
       <label>調 ${fi('曲序',q.曲序ID,'調性',q.調性,'調','eh')}</label><label>♩ ${fi('曲序',q.曲序ID,'速度',q.速度,'速度','eh')}</label>
       ${it.videos.length?`<button class="etb ${S.etSide&&S.etSide.qid===q.曲序ID&&S.etSide.vid?'on':''}" data-act="etSide" data-i="${i}" data-k="vid">▶ 影片 ${it.videos.length}</button>`:''}${it.charts.length?`<button class="etb ${S.etSide&&S.etSide.qid===q.曲序ID&&S.etSide.chart?'on':''}" data-act="etSide" data-i="${i}" data-k="chart">樂譜 ${it.charts.length}</button>`:''}
       <span class="grow"></span><button class="etb" tabindex="-1" data-act="move" data-tab="曲序" data-id="${esc(q.曲序ID)}" data-dir="-1" ${i?'':'disabled'} aria-label="這首往上">↑</button><button class="etb" tabindex="-1" data-act="move" data-tab="曲序" data-id="${esc(q.曲序ID)}" data-dir="1" ${nx?'':'disabled'} aria-label="這首往下">↓</button><button class="etb" tabindex="-1" data-act="del" data-tab="曲序" data-id="${esc(q.曲序ID)}" data-confirm="把〈${esc(it.song.歌名)}〉從這場移除？這首的段落和提醒會一起刪掉（可從修改紀錄還原）">移除</button></div></div>`;
@@ -763,7 +763,7 @@ document.addEventListener('keydown',e=>{const el=e.target;if(e.key!=='Enter'||e.
   const all=[...document.querySelectorAll('#et [data-col="'+col+'"]')],i=all.indexOf(el);if(all[i+1])all[i+1].focus();else el.blur();
 });
 
-/* ========= 編輯曲序總表：右邊展開影片／樂譜（平板、電腦；手機照舊進排練模式） ========= */
+/* ========= 編輯曲序總表：右邊展開影片／樂譜（平板、電腦；手機照舊進單曲模式） ========= */
 /* 放在 #app 外面，表格重畫時影片不會重新載入 */
 function syncSide(){let el=$('#etSide');const w=S.etSide,it=w&&S.view==='svc'&&(S.edit||S.tbl)&&S.svc&&S.svc.items.find(x=>x.q.曲序ID===w.qid);
   if(!it){if(el)el.remove();document.body.classList.remove('hasside');if(w&&S.view==='svc'&&!S.edit&&!S.tbl)S.etSide=null;return;}
@@ -821,6 +821,11 @@ function structText(secs){const out=[];
     const m=t.match(/^(.*?) ×(\d+)$/),base=m?m[1]:t,n=m?+m[2]:1,last=out[out.length-1];
     if(last&&last.b===base)last.n+=n;else out.push({b:base,n});});
   return out.map(x=>x.b+(x.n>1?' ×'+x.n:'')).join(' → ');}
+/* 每首歌一條 YouTube：這場選的「本次版本」，沒選就用第一支；沒有影片的歌不列 */
+function ytLines(items){const out=[];
+  items.forEach((it,i)=>{const v=it.videos.find(x=>x.影片ID===it.q.本次參考影片)||it.videos[0],id=v&&vidId(v.連結);
+    if(id)out.push((i+1)+'. '+it.song.歌名,id.v?'https://youtu.be/'+id.v:'https://www.youtube.com/playlist?list='+id.list);});
+  return out;}
 function svcText(){
   const d=S.svc,s=d.service,lead=d.lineup.filter(m=>/主領|帶領/.test(m.位置)).map(m=>m.同工).filter(Boolean),md=d.lineup.filter(m=>/^MD$/i.test(m.位置)).map(m=>m.同工).filter(Boolean);
   const L=['🎵 '+fmtDate(s.日期)+' '+s.類型+((s.團別&&s.團別!=='OPEN'?'・'+s.團別+(/^[ABCD]$/.test(s.團別)?' 團':''):''))+' 曲序'];
@@ -831,7 +836,8 @@ function svcText(){
     L.push((i+1)+'. '+it.song.歌名+(q.調性?'　'+q.調性+' 調':'')+(q.速度?'　♩'+q.速度:''));
     if(st)L.push(st);
     if(i<d.items.length-1&&q.接下一首)L.push('👉 接下一首：'+q.接下一首);});
-  L.push('','🔗 曲序和排練模式：'+ROOT+'setlist.html?s='+encodeURIComponent(s.聚會ID));
+  L.push('','🔗 曲序和單曲模式：'+ROOT+'setlist.html?s='+encodeURIComponent(s.聚會ID));
+  const yt=ytLines(d.items);if(yt.length)L.push('','▶ YouTube 參考',...yt);   /* 影片集中放在最後面 */
   return L.join('\n');
 }
 async function shareSvc(){

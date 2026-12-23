@@ -399,7 +399,7 @@ function viewSong(s){
 }
 /* YouTube 先放縮圖，按了才載入（手機省流量，也不會在別處更新時被重載） */
 function ytHtml(s){
-  const vs=s.v.filter(v=>v.u),cur=vs[P.vid]||vs[0];if(!cur)return '<div class="muted">還沒有參考影片。可以在排練模式加。</div>';
+  const vs=s.v.filter(v=>v.u),cur=vs[P.vid]||vs[0];if(!cur)return '<div class="muted">還沒有參考影片。可以在單曲模式加。</div>';
   const id=ytIds(cur.u)[0],src=vidId(cur.u);
   const player=P.play&&src?`<div class="vid"><iframe src="${esc(src+(src.includes('?')?'&':'?')+'autoplay=1')}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>`
     :id?`<button class="yt" data-act="play" style="background-image:url('https://i.ytimg.com/vi/${esc(id)}/hqdefault.jpg')" aria-label="播放"></button>`
