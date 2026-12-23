@@ -107,7 +107,7 @@ function songUrl(id){return location.pathname+(id?'?song='+encodeURIComponent(id
 function openSong(id){OPEN=id;try{history.pushState({song:id},'',songUrl(id));}catch(e){}render();scrollTo(0,0);}
 function backToList(){if(history.state&&history.state.song&&!history.state.direct){history.back();return;}OPEN=null;try{history.replaceState(null,'',songUrl(''));}catch(e){}render();}
 window.addEventListener('popstate',e=>{closeView(true);const st=e.state||{};const was=OPEN;OPEN=st.song||null;if(SONGS&&was!==OPEN){render();if(!OPEN)scrollTo(0,0);}});
-/* 網址 charts.html?song=S0001 直接打開那首（排練模式「到找譜頁」用） */
+/* 網址 charts.html?song=S0001 直接打開那首（單曲模式「到找譜頁」用） */
 (function(){const id=new URLSearchParams(location.search).get('song');if(id){OPEN=id;try{history.replaceState({song:id,direct:1},'',songUrl(id));}catch(e){}}})();
 /* 點樂譜：有每頁圖片就在這裡看，沒有就照舊開連結 */
 document.addEventListener('click',e=>{const a=e.target.closest('a[data-cid]');if(!a||!SONGS)return;let c=null;SONGS.some(s=>(c=s.charts.find(x=>x.id===a.dataset.cid)));if(c&&viewChart(c))e.preventDefault();});
