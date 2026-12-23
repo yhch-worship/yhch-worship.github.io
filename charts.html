@@ -7,6 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>找譜｜YHCH 敬拜</title>
 <script src="app.js?v=20261220b"></script>
+<script src="unit.js?v=20261223a"></script>
 <style>
 :root{--bg:#F3F5F7;--card:#FFFFFF;--ink:#14202B;--sub:#5B6875;--line:#DCE2E8;--blue:#1D4ED8;--red:#B91C1C}
 *{box-sizing:border-box}
@@ -50,6 +51,9 @@ button{cursor:pointer}
 .ulab:first-child{margin-top:0}
 .uin{width:100%;height:48px;border:1px solid var(--line);border-radius:0;padding:0 12px;font-size:16px;background:#fff;color:var(--ink);outline:none;-webkit-appearance:none}
 .uin:focus{border-color:var(--ink)}
+.yu .yui{height:48px;margin-top:6px;border:1px solid var(--line);padding:0 12px;font-size:16px;background:#fff}
+.yu .yui:focus{border-color:var(--ink)}
+.yus button{background:#fff}
 .sugg{border:1px solid var(--line);border-top:0;background:#fff}
 .sugg button{display:block;width:100%;text-align:left;background:none;border:0;border-top:1px solid #EEEEEA;padding:10px 12px;font-size:15px;color:var(--ink)}
 .sugg button:first-child{border-top:0}
@@ -368,14 +372,15 @@ document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',(
 /* ---------- 上傳譜 ---------- */
 function toast(m,err){const t=document.createElement('div');t.className='toast'+(err?' err':'');t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),err?4000:2000);}
 function run(fn,...a){return new Promise((ok,no)=>google.script.run.withSuccessHandler(ok).withFailureHandler(e=>no(e))[fn](...a));}
-const U={song:null,newName:'',inst:'和弦譜'};
+const U={song:null,newName:'',unit:'',inst:'和弦譜'};
 let UPID=new URLSearchParams(location.search).get('up')||'';
 function renderUp(){
   if(UPID&&SONGS){if(!U.song&&!U.newName)U.song=SONGS.find(o=>o.id===UPID)||null;UPID='';}
   const pick=document.getElementById('uPick');
   if(U.song||U.newName){const s=U.song;
-    pick.innerHTML=`<div class="chosen"><div class="nm">${esc(s?s.name:U.newName)}<small>${s?[s.unit,s.charts.length?'已經有 '+s.charts.length+' 份譜':'還沒有譜'].filter(Boolean).map(esc).join('・'):'新歌：上傳時會一起加進歌單'}</small></div><button id="uRe">換一首</button></div>`;
-    document.getElementById('uRe').onclick=()=>{U.song=null;U.newName='';renderUp();const i=document.getElementById('uSong');if(i)i.focus();};
+    pick.innerHTML=`<div class="chosen"><div class="nm">${esc(s?s.name:U.newName)}<small>${s?[s.unit,s.charts.length?'已經有 '+s.charts.length+' 份譜':'還沒有譜'].filter(Boolean).map(esc).join('・'):'新歌：上傳時會一起加進歌單'}</small></div><button id="uRe">換一首</button></div>${s?'':`<div style="margin-top:12px">${YH_UNIT.html(U.unit,'id="uUnit"')}</div>`}`;
+    const ui=document.getElementById('uUnit');if(ui)ui.oninput=()=>{U.unit=ui.value;};
+    document.getElementById('uRe').onclick=()=>{U.song=null;U.newName='';U.unit='';renderUp();const i=document.getElementById('uSong');if(i)i.focus();};
   }else if(!document.getElementById('uSong')){
     pick.innerHTML='<input class="uin" id="uSong" placeholder="打歌名，例如：奇異恩典" autocomplete="off"><div class="sugg" id="uSugg"></div>';
   }
@@ -391,7 +396,7 @@ function sugg(){
   const exact=SONGS.some(x=>songNames(x).includes(q));
   box.innerHTML=sc.map(o=>`<button data-s="${esc(o.s.id)}">${esc(o.s.name)}<small>${[o.s.unit,o.s.charts.length?o.s.charts.length+' 份譜':'還沒有譜'].filter(Boolean).map(esc).join('・')}</small></button>`).join('')+(exact?'':`<button class="new" data-new="1">＋ 新增「${esc(raw)}」這首歌</button>`);
   box.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{U.song=SONGS.find(x=>x.id===b.dataset.s);U.newName='';renderUp();});
-  const n=box.querySelector('[data-new]');if(n)n.onclick=()=>{U.song=null;U.newName=raw;renderUp();};
+  const n=box.querySelector('[data-new]');if(n)n.onclick=()=>{U.song=null;U.newName=raw;U.unit='';renderUp();};
 }
 function showFiles(){const f=[...document.getElementById('uFile').files];
   document.getElementById('uFileLbl').classList.toggle('has',!!f.length);
@@ -474,7 +479,8 @@ document.getElementById('uGo').addEventListener('click',async()=>{
     const req={songId:'',inst:U.inst,key:document.getElementById('uKey').value.trim(),name:document.getElementById('uName').value.trim(),pdf:'',pages:[]};
     if(pdfs.length){req.pages=await pdfPages(pdfs[0],msg);msg('準備上傳…',.45);req.pdf=await b64(pdfs[0]);}
     else for(let i=0;i<imgs.length;i++){msg('整理第 '+(i+1)+' / '+imgs.length+' 張…',.4*(i+1)/imgs.length);req.pages.push(await imgPage(imgs[i]));}
-    if(!U.song){msg('把新歌加進歌單…',.5);const n=await run('createSong',U.newName);U.song={id:n.歌曲ID,name:n.歌名,alias:n.別名||'',unit:'',album:'',count:0,last:'',keys:[],charts:[]};SONGS.push(U.song);U.newName='';}
+    if(!U.song){msg('把新歌加進歌單…',.5);const n=await run('createSong',U.newName);U.song={id:n.歌曲ID,name:n.歌名,alias:n.別名||'',unit:'',album:'',count:0,last:'',keys:[],charts:[]};SONGS.push(U.song);U.newName='';
+      try{U.song.unit=await YH_UNIT.save(n,U.unit)||n.創作單位||'';}catch(e){toast('創作單位沒存到，請到完整版找譜頁補',true);}U.unit='';}
     req.songId=U.song.id;
     msg('上傳中，請稍等（大約 10～30 秒）…',.55);setTimeout(()=>msg('上傳中，請稍等（大約 10～30 秒）…',.95,1),50);
     const o=await run('uploadChart',req);
