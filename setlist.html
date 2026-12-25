@@ -167,7 +167,12 @@ body.hasside #app{margin-right:min(40vw,720px)}
 #etSide .eschips a{font-size:13px;margin-left:auto}
 #etSide .esvid{position:relative;padding-top:56.25%;background:#000}#etSide .esvid iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 #etSide .cimg img{width:100%;display:block;margin-bottom:8px;background:#fff}
-#etSide .esfr iframe{width:100%;height:60vh;border:0;background:#fff}
+#etSide .esfr iframe{width:100%;height:60vh;border:0;background:#fff;display:block}
+/* 裡層不要自己捲：.cimg、.cfr 沒有限高卻有 overscroll-behavior:contain，會把滑動吃掉，傳不到外層 */
+#etSide .cimg,#etSide .cfr{overflow:visible;overscroll-behavior:auto}
+/* 只開樂譜、又是用預覽顯示的譜（PDF）：預覽填滿整個面板，在預覽裡捲 */
+#etSide.only:has(.esfr){display:flex;flex-direction:column}
+#etSide.only .eschart:has(.esfr){flex:1;min-height:240px;display:flex}#etSide.only .eschart .esfr{flex:1;min-height:0}#etSide.only .esfr iframe{height:100%}
 @media (max-width:899px){body.hasside #app{margin-right:0}body.hasside{overflow:hidden}
   #etSide{left:0;width:100vw;max-width:none;z-index:60;padding:0 14px calc(24px + env(safe-area-inset-bottom))}
   #etSide .esh{position:sticky;top:0;z-index:2;background:var(--bg);margin:0 -14px 8px;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;border-bottom:1px solid var(--line)}
@@ -819,7 +824,7 @@ function fitChart(){const sr=$('#sChart');if(!sr)return;sr.style.height='';sr.st
   sr.style.height=Math.floor(want/z)+'px';if(wide)sr.style.top=Math.floor(top/z)+'px';}
 window.addEventListener('resize',()=>{clearTimeout(window._fc);window._fc=setTimeout(fitChart,120);});
 /* 圖片打不開（例如檔案沒開分享）就改用雲端硬碟預覽 */
-function cimgFail(el){const b=el.closest('.cimg');if(!b)return;b.querySelectorAll('img').forEach(x=>x.style.display='none');const f=b.querySelector('iframe');if(f&&f.dataset.src&&!f.src){f.src=f.dataset.src;f.style.display='block';}const n=$('#cpg');if(n)n.style.display='none';}
+function cimgFail(el){const b=el.closest('.cimg');if(!b)return;b.querySelectorAll('img').forEach(x=>x.style.display='none');const f=b.querySelector('iframe');if(f&&f.dataset.src&&!f.src){f.src=f.dataset.src;f.style.display='block';if(b.closest('#etSide'))b.className='cfr esfr';}const n=$('#cpg');if(n)n.style.display='none';}
 /* 往下捲時右上角顯示目前第幾頁 */
 document.addEventListener('scroll',e=>{const b=e.target;if(!b.classList||!b.classList.contains('cimg'))return;const n=$('#cpg');if(!n)return;const im=[...b.querySelectorAll('img')],y=b.scrollTop+b.clientHeight/3;let k=0;im.forEach((x,j)=>{if(x.offsetTop<=y)k=j;});n.textContent=(k+1)+' / '+im.length+' 頁';},true);
 /* ========= 一鍵分享曲序（手機跳出分享選單，可選 LINE；電腦複製到剪貼簿） ========= */
