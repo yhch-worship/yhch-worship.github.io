@@ -162,7 +162,8 @@ body.hasside #app{margin-right:min(40vw,720px)}
 #etSide .estabs,#etSide .eschips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;align-items:center}
 #etSide .estabs button,#etSide .eschips button{font:inherit;font-size:13px;padding:5px 10px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
 #etSide .estabs button.on,#etSide .eschips button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
-#etSide .eschips .esdef{margin-left:auto;min-height:40px;padding:5px 14px;font-size:15px;font-weight:700;border-color:#0F7C73;color:#0F7C73}
+#etSide .esv{display:flex;align-items:center;gap:8px;width:100%}#etSide .esv>*{min-height:44px;font-size:15px}#etSide .esv button:first-child{flex:1;min-width:0;text-align:left}
+#etSide .esv .esdef,#etSide .esv .def{flex:0 0 92px;padding:0;font-weight:700;text-align:center}#etSide .esv .esdef{border-color:#0F7C73;color:#0F7C73}#etSide .esv .def{display:flex;align-items:center;justify-content:center;font-size:14px;border-radius:0}
 #etSide .eschips a{font-size:13px;margin-left:auto}
 #etSide .esvid{position:relative;padding-top:56.25%;background:#000}#etSide .esvid iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 #etSide .cimg img{width:100%;display:block;margin-bottom:8px;background:#fff}
@@ -777,7 +778,9 @@ function syncSide(){let el=$('#etSide');const w=S.etSide,it=w&&S.view==='svc'&&(
   const key=[w.qid,w.chart?1:0,w.vid?1:0,vcur?vcur.影片ID:'',c?c.樂譜ID:'',vids.length,cs.length,it.song.歌名].join('|');
   if(!el){el=document.createElement('div');el.id='etSide';document.body.appendChild(el);}
   document.body.classList.add('hasside');
-  const defV=it.q.本次參考影片,chips=()=>vids.map(v=>`<button class="${v===vcur?'on':''}" data-act="etSideVid" data-id="${esc(v.影片ID)}">${esc(v.標題||'參考影片')}${v.影片ID===defV?'・本次':''}</button>`).join('')+(S.edit&&vids.length>1&&vcur.影片ID!==defV?`<button class="esdef" data-act="setDefVid" data-id="${esc(vcur.影片ID)}">設為本次</button>`:'');
+  /* 看的時候是一排按鈕；編輯時一支影片一列，旁邊直接有「設為本次」（跟單曲模式一樣） */
+  const defV=it.q.本次參考影片,vb=(v,t)=>`<button class="${v===vcur?'on':''}" data-act="etSideVid" data-id="${esc(v.影片ID)}">${esc(v.標題||'參考影片')}${t}</button>`;
+  const chips=()=>S.edit?vids.map(v=>`<div class="esv">${vb(v,'')}${v.影片ID===defV?'<span class="def">本次版本</span>':`<button class="esdef" data-act="setDefVid" data-id="${esc(v.影片ID)}">設為本次</button>`}</div>`).join(''):vids.map(v=>vb(v,v.影片ID===defV?'・本次':'')).join('');
   if(el.dataset.k===key){const b=$('#esVids');if(b)b.innerHTML=chips();return;}   /* 只換「本次」標記，正在播的影片不會重新載入 */
   el.dataset.k=key;
   const i=S.svc.items.indexOf(it);
