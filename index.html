@@ -46,13 +46,15 @@ a{color:inherit;text-decoration:none}
 .btn.warn{border-color:#B3261E;color:#B3261E}
 .hrow{display:flex;flex-wrap:wrap;justify-content:space-between;column-gap:12px}
 .hrow .fsw span{white-space:nowrap}
-.man{display:inline-flex;align-items:center;gap:6px;min-height:44px;margin-top:18px;font-size:16px;white-space:nowrap}
+.lnk{display:flex;gap:24px;margin-top:18px}
+.man{display:inline-flex;align-items:center;gap:6px;min-height:44px;font-size:16px;white-space:nowrap}
+.man[hidden]{display:none}
 summary{list-style:none}summary::-webkit-details-marker{display:none}
 </style>
 <link rel="stylesheet" href="theme.css?v=20261220a">
 </head>
 <body>
-<div class="hero"><div class="in"><div class="t">YHCH 敬拜</div><div class="s" id="hi">永和禮拜堂敬拜團・樂手用網站</div><div class="hrow"><div class="fsw" id="fsw"><span>字級</span><button data-fs="s">小</button><button data-fs="m">中</button><button data-fs="l">大</button></div><a class="man" href="https://docs.google.com/document/d/18ZiAiH8U9KlWsgcT3_8OZhNVfsDDoHqsk6NnzqwwSTM/mobilebasic" target="_blank" rel="noopener"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.5C10 5 7 4.5 3 4.5v14c4 0 7 .5 9 2 2-1.5 5-2 9-2v-14c-4 0-7 .5-9 2z"/><path d="M12 6.5v14"/></svg>使用手冊</a></div></div></div>
+<div class="hero"><div class="in"><div class="t">YHCH 敬拜</div><div class="s" id="hi">永和禮拜堂敬拜團・樂手用網站</div><div class="hrow"><div class="fsw" id="fsw"><span>字級</span><button data-fs="s">小</button><button data-fs="m">中</button><button data-fs="l">大</button></div><div class="lnk"><a class="man" href="https://docs.google.com/document/d/18ZiAiH8U9KlWsgcT3_8OZhNVfsDDoHqsk6NnzqwwSTM/mobilebasic" target="_blank" rel="noopener"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.5C10 5 7 4.5 3 4.5v14c4 0 7 .5 9 2 2-1.5 5-2 9-2v-14c-4 0-7 .5-9 2z"/><path d="M12 6.5v14"/></svg>使用手冊</a><a class="man" id="duty" target="_blank" rel="noopener" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5h16v15H4zM4 10h16M8 3v4M16 3v4M8 14h.01M12 14h.01M16 14h.01M8 17.3h.01M12 17.3h.01"/></svg>服事總表</a></div></div></div></div>
 <div class="wrap">
   <div class="sec" id="homeSec" hidden></div>
   <div class="sec"><div class="tools" id="tools" aria-label="功能"></div></div>
@@ -94,10 +96,14 @@ google.script.run.withSuccessHandler(x=>{showUp(x);try{localStorage.setItem('yh|
   .withFailureHandler(()=>{if(document.getElementById('up').textContent==='載入中…')document.getElementById('upSec').style.display='none';}).listServices();
 /* 名字記在手機，下次一打開就顯示 */
 try{const n=localStorage.getItem('yh|name');if(n)document.getElementById('hi').textContent=n+'，平安！';}catch(e){}
+/* 服事總表：網址不寫在這裡（原始碼是公開的），登入後由後端給，記在這台裝置，下次馬上顯示 */
+function duty(u){const a=document.getElementById('duty');a.hidden=!/^https:\/\/docs\.google\.com\//.test(u||'');if(!a.hidden)a.href=u;}
+try{duty(localStorage.getItem('yh|duty'));}catch(e){}
 const call=(fn,...a)=>new Promise((res,rej)=>google.script.run.withSuccessHandler(res).withFailureHandler(rej)[fn](...a));
 const $=id=>document.getElementById(id);
 call('getMe').then(m=>{
   if(m&&m.name){$('hi').textContent=m.name+'，平安！';try{localStorage.setItem('yh|name',m.name);}catch(e){}}
+  if(m){duty(m.duty);try{m.duty?localStorage.setItem('yh|duty',m.duty):localStorage.removeItem('yh|duty');}catch(e){}}
   if(m&&m.admin)loadApplicants();
   loadDevices();homeBanner();
 }).catch(()=>{});
