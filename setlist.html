@@ -42,7 +42,7 @@ input.f,select.f,textarea.f{width:100%;border:1px solid var(--line);border-radiu
 .num{width:30px;height:30px;border-radius:15px;background:var(--ink);color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0}
 .link{padding:6px 0 8px 14px;margin-left:14px;border-left:2px solid #B6C2CE;font-size:13px;color:#3B4A58}
 .link.w{border-color:#F59E0B;color:#9A3412}
-.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#14202B;color:#fff;padding:10px 16px;border-radius:20px;font-size:14px;z-index:20;max-width:90%}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#14202B;color:#fff;padding:10px 16px;border-radius:20px;font-size:14px;z-index:70;max-width:90%}
 .toast.err{background:#B91C1C}
 .loading{padding:40px;text-align:center;color:var(--sub)}
 /* 單曲模式（深色） */
@@ -162,6 +162,7 @@ body.hasside #app{margin-right:min(40vw,720px)}
 #etSide .estabs,#etSide .eschips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;align-items:center}
 #etSide .estabs button,#etSide .eschips button{font:inherit;font-size:13px;padding:5px 10px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
 #etSide .estabs button.on,#etSide .eschips button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+#etSide .eschips .esdef{margin-left:auto;min-height:40px;padding:5px 14px;font-size:15px;font-weight:700;border-color:#0F7C73;color:#0F7C73}
 #etSide .eschips a{font-size:13px;margin-left:auto}
 #etSide .esvid{position:relative;padding-top:56.25%;background:#000}#etSide .esvid iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 #etSide .cimg img{width:100%;display:block;margin-bottom:8px;background:#fff}
@@ -444,7 +445,7 @@ function songParts(){
   const headH=h;h='';
   const ctl=`${cur?`<div class="row" style="margin-top:8px;flex-wrap:wrap"><button class="btn" data-act="rate">${S.rate===0.75?'0.75 倍速':'正常速度'}</button><button class="btn" data-act="loopA">${S.loopA!=null?'A '+fmtT(S.loopA):'設 A 點'}</button><button class="btn" data-act="loopB">${S.loopB!=null?'B '+fmtT(S.loopB):'設 B 點'}</button>${S.loopA!=null?'<button class="btn" data-act="loopX">取消循環</button>':''}</div>`:''}
    ${off?'<div class="warn">段落時間點是依「本次版本」標的，這個版本不能點段落跳轉。</div>':''}
-   <div style="margin-top:8px;display:flex;flex-direction:column;gap:6px">${it.videos.map(v=>`<div class="row"><button class="vopt ${v.影片ID===cur?'on':''}" data-act="pickVid" data-id="${esc(v.影片ID)}"><span class="grow">${esc(v.標題||'參考影片')}</span>${v.影片ID===defV?'<span class="def">本次版本</span>':''}</button>${E&&v.影片ID!==defV?`<button class="btn" data-act="setDefVid" data-id="${esc(v.影片ID)}">設為本次</button><button class="x" data-act="del" data-tab="參考影片" data-id="${esc(v.影片ID)}" data-confirm="從這首歌移除這支影片？其他場次也會看不到">×</button>`:''}</div>`).join('')}</div>
+   <div style="margin-top:8px;display:flex;flex-direction:column;gap:6px">${it.videos.map(v=>`<div class="row"><button class="vopt ${v.影片ID===cur?'on':''}" data-act="pickVid" data-id="${esc(v.影片ID)}"><span class="grow">${esc(v.標題||'參考影片')}</span>${v.影片ID===defV?'<span class="def">本次版本</span>':''}</button>${v.影片ID!==defV&&(E||(v.影片ID===cur&&it.videos.length>1))?`<button class="btn" data-act="setDefVid" data-id="${esc(v.影片ID)}">設為本次</button>`:''}${E&&v.影片ID!==defV?`<button class="x" data-act="del" data-tab="參考影片" data-id="${esc(v.影片ID)}" data-confirm="從這首歌移除這支影片？其他場次也會看不到">×</button>`:''}</div>`).join('')}</div>
    ${E?`<div style="margin-top:8px"><input class="f" id="newVidName" placeholder="名稱，例如：樂團示範、現場版"><div class="row" style="margin-top:6px"><input class="f grow" id="newVidUrl" placeholder="貼上 YouTube 連結"><button class="btn d" data-act="addVid">＋ 加入</button></div></div>`:''}`;
   const slot=`<div class="sec"><div class="card"><b style="font-size:14px">YouTube 參考</b><div id="ytSlot" style="margin-top:10px">${cur?'<div class="vid"><div id="yt"></div></div>':'<div class="muted">還沒有參考影片</div>'}</div><div id="vidCtl">${ctl}</div></div></div>`;
   // 樂譜
@@ -619,7 +620,10 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
   case 'aiDrop':{if(!confirm('丟掉這份 AI 草稿？'))break;const aq=S.svc.items[S.idx].q.曲序ID;S.aiDraft[aq]=null;try{localStorage.removeItem('yh|ai|'+aq);}catch(e){}render();break;}
   case 'addVid':{const u=$('#newVidUrl').value.trim();if(!u)break;if(!vidId(u)||!/^https:\/\//i.test(u)){toast('請貼上完整的 YouTube 連結（https 開頭）',true);break;}const it=S.svc.items[S.idx];const {tmp}=optAdd('參考影片',{歌曲ID:it.song.歌曲ID,標題:$('#newVidName').value.trim()||'參考影片',連結:u});
     if(!it.q.本次參考影片){it.q.本次參考影片=tmp;render();save('updateField','曲序',it.q.曲序ID,'本次參考影片',tmp).catch(()=>{});}break;}
-  case 'setDefVid':{const it=S.svc.items[S.idx];it.q.本次參考影片=ds.id;S.curVid[it.q.曲序ID]=ds.id;render();await save('updateField','曲序',it.q.曲序ID,'本次參考影片',ds.id);break;}
+  case 'setDefVid':{   /* 單曲、總表右邊的影片都用這個：把正在看的影片設成這場的「本次版本」；沒存成功就改回原本的 */
+    const it=S.view==='svc'?S.etSide&&S.svc.items.find(x=>x.q.曲序ID===S.etSide.qid):S.svc.items[S.idx];if(!it)break;
+    const q=it.q,old=q.本次參考影片;q.本次參考影片=ds.id;S.curVid[q.曲序ID]=ds.id;if(S.view==='svc'){S.etSide.v=ds.id;syncSide();}else render();
+    try{await save('updateField','曲序',q.曲序ID,'本次參考影片',ds.id);toast('已設為本次版本');}catch(_){if(q.本次參考影片===al(ds.id)){q.本次參考影片=old;if(S.view==='svc')syncSide();else render();}}break;}
   }}catch(err){}
 });
 
@@ -772,7 +776,10 @@ function syncSide(){let el=$('#etSide');const w=S.etSide,it=w&&S.view==='svc'&&(
   const ci=Math.min(S.chartSel[w.qid]||0,Math.max(cs.length-1,0)),c=cs[ci];
   const key=[w.qid,w.chart?1:0,w.vid?1:0,vcur?vcur.影片ID:'',c?c.樂譜ID:'',vids.length,cs.length,it.song.歌名].join('|');
   if(!el){el=document.createElement('div');el.id='etSide';document.body.appendChild(el);}
-  document.body.classList.add('hasside');if(el.dataset.k===key)return;el.dataset.k=key;
+  document.body.classList.add('hasside');
+  const defV=it.q.本次參考影片,chips=()=>vids.map(v=>`<button class="${v===vcur?'on':''}" data-act="etSideVid" data-id="${esc(v.影片ID)}">${esc(v.標題||'參考影片')}${v.影片ID===defV?'・本次':''}</button>`).join('')+(vids.length>1&&vcur.影片ID!==defV?`<button class="esdef" data-act="setDefVid" data-id="${esc(vcur.影片ID)}">設為本次</button>`:'');
+  if(el.dataset.k===key){const b=$('#esVids');if(b)b.innerHTML=chips();return;}   /* 只換「本次」標記，正在播的影片不會重新載入 */
+  el.dataset.k=key;
   const i=S.svc.items.indexOf(it);
   /* 樂譜在上、影片在下 */
   let h=`<div class="esh"><b class="grow">${i+1}. ${esc(it.song.歌名)}</b><button class="x" data-act="etSideX" aria-label="收起">×</button></div>`;
@@ -781,7 +788,7 @@ function syncSide(){let el=$('#etSide');const w=S.etSide,it=w&&S.view==='svc'&&(
     h+=`<div class="eschart">`+(pgs.length?`<div class="cimg">${pgs.map((u,k)=>`<img src="${esc(u)}" alt="樂譜第 ${k+1} 頁"${k?' loading="lazy"':''} onerror="cimgFail(this)">`).join('')}<iframe data-src="${esc(emb)}" style="display:none" title="樂譜"></iframe></div>`
       :emb?`<div class="cfr esfr"><iframe src="${esc(emb)}" allow="autoplay" title="樂譜"></iframe></div>`:`<div class="muted" style="padding:16px;line-height:1.6">這個連結不能直接顯示在這裡，請按「↗ 新分頁」打開。</div>`)+`</div>`;}
   if(!w.vid);else if(vcur){const id=vidId(vcur.連結);
-    h+=`<div class="esl">參考影片</div><div class="eschips">${vids.map(v=>`<button class="${v===vcur?'on':''}" data-act="etSideVid" data-id="${esc(v.影片ID)}">${esc(v.標題||'參考影片')}${v.影片ID===it.q.本次參考影片?'・本次':''}</button>`).join('')}</div>`;
+    h+=`<div class="esl">參考影片</div><div class="eschips" id="esVids">${chips()}</div>`;
     h+=id?`<div class="esvid"><iframe src="https://www.youtube.com/embed/${id.v?esc(id.v)+'?':'videoseries?list='+esc(id.list)+'&'}rel=0&playsinline=1" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen title="參考影片"></iframe></div>`
       :`<div class="muted" style="padding:12px">這個連結無法嵌入，<a href="${esc(safeUrl(vcur.連結))}" target="_blank" rel="noopener">在 YouTube 開啟</a></div>`;}
   el.className=w.chart&&w.vid?'':'only';el.innerHTML=h;}
