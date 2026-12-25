@@ -445,7 +445,7 @@ function songParts(){
   const headH=h;h='';
   const ctl=`${cur?`<div class="row" style="margin-top:8px;flex-wrap:wrap"><button class="btn" data-act="rate">${S.rate===0.75?'0.75 倍速':'正常速度'}</button><button class="btn" data-act="loopA">${S.loopA!=null?'A '+fmtT(S.loopA):'設 A 點'}</button><button class="btn" data-act="loopB">${S.loopB!=null?'B '+fmtT(S.loopB):'設 B 點'}</button>${S.loopA!=null?'<button class="btn" data-act="loopX">取消循環</button>':''}</div>`:''}
    ${off?'<div class="warn">段落時間點是依「本次版本」標的，這個版本不能點段落跳轉。</div>':''}
-   <div style="margin-top:8px;display:flex;flex-direction:column;gap:6px">${it.videos.map(v=>`<div class="row"><button class="vopt ${v.影片ID===cur?'on':''}" data-act="pickVid" data-id="${esc(v.影片ID)}"><span class="grow">${esc(v.標題||'參考影片')}</span>${v.影片ID===defV?'<span class="def">本次版本</span>':''}</button>${v.影片ID!==defV&&(E||(v.影片ID===cur&&it.videos.length>1))?`<button class="btn" data-act="setDefVid" data-id="${esc(v.影片ID)}">設為本次</button>`:''}${E&&v.影片ID!==defV?`<button class="x" data-act="del" data-tab="參考影片" data-id="${esc(v.影片ID)}" data-confirm="從這首歌移除這支影片？其他場次也會看不到">×</button>`:''}</div>`).join('')}</div>
+   <div style="margin-top:8px;display:flex;flex-direction:column;gap:6px">${it.videos.map(v=>`<div class="row"><button class="vopt ${v.影片ID===cur?'on':''}" data-act="pickVid" data-id="${esc(v.影片ID)}"><span class="grow">${esc(v.標題||'參考影片')}</span>${v.影片ID===defV?'<span class="def">本次版本</span>':''}</button>${E&&v.影片ID!==defV?`<button class="btn" data-act="setDefVid" data-id="${esc(v.影片ID)}">設為本次</button><button class="x" data-act="del" data-tab="參考影片" data-id="${esc(v.影片ID)}" data-confirm="從這首歌移除這支影片？其他場次也會看不到">×</button>`:''}</div>`).join('')}</div>
    ${E?`<div style="margin-top:8px"><input class="f" id="newVidName" placeholder="名稱，例如：樂團示範、現場版"><div class="row" style="margin-top:6px"><input class="f grow" id="newVidUrl" placeholder="貼上 YouTube 連結"><button class="btn d" data-act="addVid">＋ 加入</button></div></div>`:''}`;
   const slot=`<div class="sec"><div class="card"><b style="font-size:14px">YouTube 參考</b><div id="ytSlot" style="margin-top:10px">${cur?'<div class="vid"><div id="yt"></div></div>':'<div class="muted">還沒有參考影片</div>'}</div><div id="vidCtl">${ctl}</div></div></div>`;
   // 樂譜
@@ -777,7 +777,7 @@ function syncSide(){let el=$('#etSide');const w=S.etSide,it=w&&S.view==='svc'&&(
   const key=[w.qid,w.chart?1:0,w.vid?1:0,vcur?vcur.影片ID:'',c?c.樂譜ID:'',vids.length,cs.length,it.song.歌名].join('|');
   if(!el){el=document.createElement('div');el.id='etSide';document.body.appendChild(el);}
   document.body.classList.add('hasside');
-  const defV=it.q.本次參考影片,chips=()=>vids.map(v=>`<button class="${v===vcur?'on':''}" data-act="etSideVid" data-id="${esc(v.影片ID)}">${esc(v.標題||'參考影片')}${v.影片ID===defV?'・本次':''}</button>`).join('')+(vids.length>1&&vcur.影片ID!==defV?`<button class="esdef" data-act="setDefVid" data-id="${esc(vcur.影片ID)}">設為本次</button>`:'');
+  const defV=it.q.本次參考影片,chips=()=>vids.map(v=>`<button class="${v===vcur?'on':''}" data-act="etSideVid" data-id="${esc(v.影片ID)}">${esc(v.標題||'參考影片')}${v.影片ID===defV?'・本次':''}</button>`).join('')+(S.edit&&vids.length>1&&vcur.影片ID!==defV?`<button class="esdef" data-act="setDefVid" data-id="${esc(vcur.影片ID)}">設為本次</button>`:'');
   if(el.dataset.k===key){const b=$('#esVids');if(b)b.innerHTML=chips();return;}   /* 只換「本次」標記，正在播的影片不會重新載入 */
   el.dataset.k=key;
   const i=S.svc.items.indexOf(it);
