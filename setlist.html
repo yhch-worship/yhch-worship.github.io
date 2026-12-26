@@ -521,8 +521,9 @@ function startLoop(){clearInterval(loopT);if(S.loopA==null||S.loopB==null)return
 /* ========= 節拍器 ========= */
 let actx=null,metT=null;
 function metro(){if(S.metro){clearInterval(metT);S.metro=false;render();return;}
-  const bpm=parseFloat(S.svc.items[S.idx].q.速度);if(!(bpm>20))return;actx=actx||new (window.AudioContext||window.webkitAudioContext)();let n=0;
-  const tick=()=>{const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=n++%4?880:1320;g.gain.setValueAtTime(.3,actx.currentTime);g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+.05);o.connect(g);g.connect(actx.destination);o.start();o.stop(actx.currentTime+.06);};
+  const bpm=parseFloat(S.svc.items[S.idx].q.速度);if(!(bpm>20))return;actx=actx||new (window.AudioContext||window.webkitAudioContext)();
+  /* 每一拍都一樣、不分輕重：2000Hz 電子嗶聲。音量維持平的再收掉，一開始就衰減會變成木魚聲 */
+  const tick=()=>{const t=actx.currentTime,o=actx.createOscillator(),g=actx.createGain();o.frequency.value=2000;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.25,t+.002);g.gain.setValueAtTime(.25,t+.045);g.gain.linearRampToValueAtTime(0,t+.055);o.connect(g);g.connect(actx.destination);o.start(t);o.stop(t+.06);};
   tick();metT=setInterval(tick,60000/bpm);S.metro=true;render();}
 
 /* ========= 本地資料更新 ========= */
