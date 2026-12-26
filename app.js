@@ -10,7 +10,7 @@
   try { var fs0 = localStorage.getItem('yh|fs'); if (fs0) document.documentElement.dataset.fs = fs0; } catch (e) {}
   window.YH_FS = function (v) { if (v === 'm') delete document.documentElement.dataset.fs; else document.documentElement.dataset.fs = v; try { localStorage.setItem('yh|fs', v); } catch (e) {} };
   var API_URL = 'https://script.google.com/macros/s/AKfycbxFbMq8JznriX5sOuvSM_7K2C-XCqzKOiewhUj-Xm1BdGC39cN258q2FjBTS1GEqa4i/exec';
-  var FILES = { home: 'index.html', setlist: 'setlist.html', pick: 'pick.html', charts: 'charts.html' };
+  var FILES = { home: 'index.html', setlist: 'setlist.html', pick: 'pick.html', charts: 'charts.html', staff: 'staff.html' };
   var ROOT = location.origin + location.pathname.replace(/[^\/]*$/, '');
 
   /* 主頁上的功能卡片 */
@@ -27,6 +27,7 @@
   });
   window.addEventListener('load', function () {
     Object.keys(FILES).forEach(function (k) {
+      if (k === 'staff') return;   /* 只有管理者會用，不幫大家先下載 */
       if (location.pathname.slice(-FILES[k].length) === FILES[k]) return;
       var l = document.createElement('link'); l.rel = 'prefetch'; l.href = ROOT + FILES[k]; document.head.appendChild(l);
     });
@@ -192,6 +193,7 @@
     else MAILS.forEach(function (m) { var k = typos_(dom, m); if (k < n) { n = k; best = m; } });
     return best && email.slice(0, at + 1) + best;
   }
+  window.YH_MAILFIX = mailFix_;   /* 同工帳號頁改信箱時也用 */
   function bindApply() {
     var f = document.getElementById('yhApply'); if (!f) return;
     var tip = document.getElementById('yhMail'), sure = '';

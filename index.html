@@ -8,7 +8,7 @@
 <title>YHCH 敬拜</title>
 <meta name="apple-mobile-web-app-title" content="YHCH 敬拜">
 <link rel="apple-touch-icon" href="icon-180.png">
-<script src="app.js?v=20261226a"></script>
+<script src="app.js?v=20261227a"></script>
 <style>
 :root{--bg:#F3F5F7;--card:#FFFFFF;--ink:#14202B;--sub:#5B6875;--line:#DCE2E8;--blue:#1D4ED8;--gold:#F5B83D}
 *{box-sizing:border-box}
@@ -58,7 +58,7 @@ summary{list-style:none}summary::-webkit-details-marker{display:none}
 <div class="wrap">
   <div class="sec" id="homeSec" hidden></div>
   <div class="sec"><div class="tools" id="tools" aria-label="功能"></div></div>
-  <div class="sec" id="admSec" hidden><div class="h2">待審核的申請</div><div id="adm"></div></div>
+  <div class="sec" id="admSec" hidden><a class="card row" href="staff.html"><b class="grow">同工帳號</b><span class="badge w" id="admN" hidden></span><span class="chev" aria-hidden="true">›</span></a></div>
   <div class="sec" id="upSec"><div class="h2">接下來的聚會</div><div id="up"><div class="muted">載入中…</div></div></div>
   <div class="sec" id="devSec" hidden><details class="card" id="devBox"><summary class="row" style="cursor:pointer"><b class="grow">我的裝置</b><span class="muted" id="devN"></span></summary><div id="dev" style="margin-top:8px"></div><div class="muted" style="margin-top:8px;line-height:1.6">你的個人連結最多可以同時在 8 台裝置使用。暫時不用的裝置按「暫停」，就不算在 8 台裡；要再用時，在這裡按「啟用」，或在那台再點一次個人連結。看到不認得的裝置請馬上移掉，並告訴孟軒。</div></details></div>
 </div>
@@ -104,26 +104,10 @@ const $=id=>document.getElementById(id);
 call('getMe').then(m=>{
   if(m&&m.name){$('hi').textContent=m.name+'，平安！';try{localStorage.setItem('yh|name',m.name);}catch(e){}}
   if(m){duty(m.duty);try{m.duty?localStorage.setItem('yh|duty',m.duty):localStorage.removeItem('yh|duty');}catch(e){}}
-  if(m&&m.admin)loadApplicants();
+  /* 管理者才看得到入口；真正的權限由後端每次檢查 */
+  if(m&&m.admin){$('admSec').hidden=false;$('admN').hidden=!m.pending;$('admN').textContent=m.pending+' 位待審核';}
   loadDevices();homeBanner();
 }).catch(()=>{});
-
-/* 管理者：審核申請（通過就產生個人連結、寄到對方信箱） */
-function loadApplicants(){
-  call('applicants').then(list=>{
-    $('admSec').hidden=!list.length;   /* 沒有申請就不佔位置 */
-    $('adm').innerHTML=list.map(a=>`<div class="card"><div class="row" style="flex-wrap:wrap"><div class="grow"><div class="d">${esc(a.name)}</div><div class="muted">${esc(a.inst)}・${esc(a.email)}<br>申請時間 ${esc(a.at)}</div></div><button class="btn" data-rv="0" data-em="${esc(a.email)}">不通過</button><button class="btn p" data-rv="1" data-em="${esc(a.email)}">通過，寄連結</button></div></div>`).join('');
-  }).catch(()=>{});
-}
-$('adm').addEventListener('click',e=>{
-  const b=e.target.closest('button[data-rv]');if(!b)return;
-  const ok=b.dataset.rv==='1',card=b.closest('.card');
-  if(!ok&&!confirm('確定不通過這筆申請？'))return;
-  card.querySelectorAll('button').forEach(x=>x.disabled=true);b.textContent='處理中…';
-  call('review',b.dataset.em,ok).then(r=>{
-    card.innerHTML='<div class="muted">'+(!ok?'已標成不通過。':r.sent?'通過了，個人連結已經寄到 '+esc(b.dataset.em)+'。':'通過了，但信寄不出去。請到資料庫試算表的選單「產生個人連結」複製他的連結，私訊給他。')+'</div>';
-  },err=>{card.querySelectorAll('button').forEach(x=>x.disabled=false);b.textContent=ok?'通過，寄連結':'不通過';alert((err&&err.message)||err);});
-});
 
 /* 我的裝置 */
 function loadDevices(){

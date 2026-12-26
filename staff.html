@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>同工帳號｜YHCH 敬拜</title>
+<script src="app.js?v=20261227a"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;-webkit-text-size-adjust:100%}
+button,input{font-family:inherit}
+button{cursor:pointer}
+.bar{position:sticky;top:0;z-index:5}
+.bar .in{max-width:720px;margin:0 auto;display:flex;align-items:center;gap:8px;padding:10px 14px}
+.bar .t{flex:1;font-size:19px}
+.wrap{max-width:720px;margin:0 auto;padding:18px 16px 90px}
+.sec{padding-top:26px}
+.h2{display:flex;justify-content:space-between;margin:0}
+.row{display:flex;align-items:center;gap:10px}
+.grow{flex:1;min-width:0}
+.btn{white-space:nowrap}
+.btn:disabled{opacity:.5}
+.btn.red{border-color:#B3261E;color:#B3261E}
+.btn.red.p{background:#B3261E!important;border-color:#B3261E!important;color:#fff!important}
+.find{width:100%;height:50px;border:1px solid var(--ink);border-radius:0;padding:0 14px;font-size:17px;background:#fff;color:var(--ink);-webkit-appearance:none}
+.p1{border-bottom:1px solid var(--line)}
+.hd{display:flex;align-items:center;gap:10px;width:100%;min-height:64px;padding:12px 2px;border:0;background:transparent;color:inherit;text-align:left;font-size:17px;line-height:1.5}
+.nm{font-size:19px}
+.sub{font-size:15px;color:var(--sub);overflow-wrap:anywhere}
+.hd .chev{transition:transform .15s}
+.p1.open .hd .chev{transform:rotate(90deg)}
+.bd{padding:2px 2px 20px}
+.lab{display:block;font-size:15px;color:var(--sub)}
+.em{display:block;width:100%;min-height:46px;border:0;border-bottom:1px solid #8E8A82;border-radius:0;background:transparent;font-size:17px;color:var(--ink);padding:4px 2px}
+.em:focus{outline:0;border-bottom:2px solid var(--pri)}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.msg{margin-top:12px;padding:10px 14px;border-left:3px solid var(--pri);background:#EDF4F2;font-size:16px;line-height:1.6;overflow-wrap:anywhere}
+.msg.bad{border-left-color:#C24E36;background:#FBF1EC}
+.app{padding:14px 2px;border-bottom:1px solid var(--line)}
+summary{list-style:none;cursor:pointer}summary::-webkit-details-marker{display:none}
+details .h2 .chev{font-size:22px;transition:transform .15s}details[open] .h2 .chev{transform:rotate(90deg)}
+</style>
+<link rel="stylesheet" href="theme.css?v=20261220a">
+</head>
+<body>
+<div class="bar"><div class="in" id="barIn"><div class="t">同工帳號</div></div></div>
+<div class="wrap">
+  <div id="top" role="status"></div>
+  <input class="find" id="q" type="search" placeholder="找名字或信箱" aria-label="找名字或信箱" autocomplete="off" hidden>
+  <div id="list"><div class="muted">載入中…</div></div>
+</div>
+<script>
+/* 只有管理者能用：每個動作後端都會再檢查一次，這裡只負責畫面。
+   不用 confirm()/alert()：LINE 等內建瀏覽器可能直接略過，所以都在畫面上再問一次。 */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const call=(fn,...a)=>new Promise((res,rej)=>google.script.run.withSuccessHandler(res).withFailureHandler(rej)[fn](...a));
+const errText=e=>String(e&&e.message||e).replace(/^[A-Z_]+：/,'');
+$('barIn').insertAdjacentHTML('afterbegin',YH_HOME());
+let P=[],open='',ask='',draft='',msg=null,mailOk='',busy=false,offOpen=false;
+const md=s=>{const m=/^(\d{4})-(\d\d)-(\d\d)/.exec(s||'');return m?(+m[1]===new Date().getFullYear()?'':m[1]+'/')+(+m[2])+'/'+(+m[3]):'';};
+const live=p=>p.status===''||p.status==='通過';
+
+function person(p){
+  const o=open===p.id;
+  const sub=live(p)?(p.last?'最後使用 '+md(p.last):p.at?md(p.at)+' 申請，還沒登入過':'還沒登入過'):p.status;
+  return `<div class="p1${o?' open':''}" data-id="${esc(p.id)}"><button class="hd" data-act="open" aria-expanded="${o}"><span class="grow"><span class="nm">${esc(p.name||p.email)}</span>${p.admin?' <span class="badge">管理者</span>':''}<span class="sub" style="display:block">${esc(sub)}</span></span><span class="chev" aria-hidden="true">›</span></button>${o?detail(p):''}</div>`;
+}
+function detail(p){
+  const note=msg&&msg.id===p.id?`<div class="msg${msg.bad?' bad':''}" role="alert">${esc(msg.t)}</div>`:'';
+  const inst=p.inst?`<div class="sub" style="margin-bottom:10px">${esc(p.inst)}</div>`:'';
+  const dis=busy?' disabled':'';
+  if(ask==='off'||ask==='del'){
+    const del=ask==='del';
+    return `<div class="bd"><div class="msg bad" role="alert">${del
+      ?`確定刪除「${esc(p.name||p.email)}」？<br>帳號和登入過的裝置都會刪掉，不能復原。之後要用，要重新申請。`
+      :`確定停用「${esc(p.name||p.email)}」？<br>這個人的裝置會全部不能用。之後可以在這裡恢復。`}</div><div class="acts"><button class="btn" data-act="cancel"${dis}>取消</button><button class="btn red p" data-act="${del?'del2':'off2'}"${dis}>${busy?'處理中…':del?'確定刪除':'確定停用'}</button></div>${note}</div>`;
+  }
+  if(!live(p))return `<div class="bd">${inst}<div class="sub">${esc(p.email)}</div><div class="acts"><button class="btn p" data-act="on"${dis}>${busy?'處理中…':p.status==='停用'?'恢復使用':'改成通過，寄連結'}</button><button class="btn red" data-act="del"${dis}>刪除</button></div>${note}</div>`;
+  if(p.admin)return `<div class="bd">${inst}<div class="sub">${esc(p.email)}</div><div class="sub">管理者帳號不能在這裡改信箱、停用或刪除。</div></div>`;
+  const v=draft,ch=v.trim().toLowerCase()!==p.email.toLowerCase();
+  const fix=ch&&v.trim()!==mailOk?YH_MAILFIX(v.trim()):'';
+  return `<div class="bd">${inst}<label class="lab">信箱<input class="em" id="em" type="email" inputmode="email" autocomplete="off" autocapitalize="off" maxlength="80" value="${esc(v)}"></label><div id="fix">${fixBox(fix)}</div><div class="acts"><button class="btn p" data-act="send"${dis}>${busy?'處理中…':sendText(p,ch)}</button><button class="btn" data-act="off"${dis}>停用</button><button class="btn red" data-act="del"${dis}>刪除</button></div>${note}</div>`;
+}
+const sendText=(p,ch)=>ch?(p.email?'改信箱並寄連結':'存信箱並寄連結'):'重寄連結';
+const fixBox=f=>f?`<div class="msg bad" role="alert">信箱是不是打錯了？<div class="acts" style="margin-top:8px"><button class="btn p" data-act="fix" data-v="${esc(f)}">改成 ${esc(f)}</button><button class="btn" data-act="nofix">沒有打錯</button></div></div>`:'';
+const block=(t,a)=>a.length?`<div class="sec"><div class="h2"><span>${t}</span><span>${a.length} 位</span></div>${a.map(person).join('')}</div>`:'';
+
+function render(){
+  const q=$('q').value.trim().toLowerCase(),hit=p=>!q||(p.name+' '+p.email).toLowerCase().includes(q);
+  const a=P.filter(hit),wait=a.filter(p=>p.status==='待審核');
+  const never=a.filter(p=>live(p)&&!p.last).sort((x,y)=>x.at<y.at?-1:1);
+  const used=a.filter(p=>live(p)&&p.last).sort((x,y)=>x.last<y.last?1:-1);
+  const off=a.filter(p=>!live(p)&&p.status!=='待審核');
+  $('q').hidden=!P.length;
+  $('list').innerHTML=
+    (wait.length?`<div class="sec"><div class="h2"><span>待審核</span><span>${wait.length} 位</span></div>${wait.map(p=>`<div class="app" data-id="${esc(p.id)}"><div class="nm">${esc(p.name)}</div><div class="sub">${esc(p.inst)}<br>${esc(p.email)}<br>${esc(md(p.at))} 申請</div>${ask==='no'&&open===p.id
+      ?`<div class="msg bad" role="alert">確定不通過「${esc(p.name)}」的申請？</div><div class="acts"><button class="btn" data-act="cancel">取消</button><button class="btn red p" data-act="no2"${busy?' disabled':''}>確定不通過</button></div>`
+      :`<div class="acts"><button class="btn p" data-act="yes"${busy?' disabled':''}>${busy&&open===p.id?'處理中…':'通過，寄連結'}</button><button class="btn" data-act="no"${busy?' disabled':''}>不通過</button></div>`}${msg&&msg.id===p.id?`<div class="msg bad" role="alert">${esc(msg.t)}</div>`:''}</div>`).join('')}</div>`:'')
+    +block('通過了，還沒登入',never)+block('使用中',used)
+    +(off.length?`<details class="sec" id="off"${q||offOpen?' open':''}><summary class="h2"><span>停用、不通過</span><span>${off.length} 位 <span class="chev" aria-hidden="true">›</span></span></summary>${off.map(person).join('')}</details>`:'')
+    ||'<div class="muted" style="padding-top:20px">找不到這個人</div>';
+}
+function say(t,bad){$('top').innerHTML=t?`<div class="msg${bad?' bad':''}" style="margin:0 0 16px">${esc(t)}</div>`:'';if(t)scrollTo(0,0);}
+function load(){return call('staffList').then(l=>{P=l;render();});}
+
+/* 送到後端；完成後重新拿名單，在最上面說結果 */
+function run(p,fn,args,done){
+  if(busy)return;busy=true;msg=null;say('');render();
+  call(fn,...args).then(r=>load().catch(()=>{}).then(()=>{busy=false;open='';ask='';render();say(done(r),r&&r.sent===false);}),
+    e=>{busy=false;ask='';msg={id:p.id,t:errText(e),bad:1};render();});
+}
+const sentText=(p,to,r)=>r.sent?`連結已經寄到 ${to}。${p.last?'原本登入過的裝置照常能用。':p.name+'點開之後，就會移到「使用中」。'}`:`信寄不出去，請確認 ${p.name} 的信箱，再按一次「重寄連結」。`;
+
+$('list').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-act]');if(!b||busy)return;
+  const box=b.closest('[data-id]'),p=P.find(x=>x.id===box.dataset.id),act=b.dataset.act;if(!p)return;
+  if(act==='open'){open=open===p.id?'':p.id;ask='';msg=null;draft=p.email;mailOk='';render();}
+  else if(act==='cancel'){ask='';render();}
+  else if(act==='off'||act==='del'||act==='no'){open=p.id;ask=act;msg=null;render();}
+  else if(act==='fix'){draft=b.dataset.v;render();}
+  else if(act==='nofix'){mailOk=draft.trim();render();}
+  else if(act==='yes'){open=p.id;run(p,'review',[p.email,true],r=>sentText(p,p.email,r));}
+  else if(act==='no2')run(p,'review',[p.email,false],()=>`${p.name}的申請已標成不通過。`);
+  else if(act==='on')run(p,'staffSet',[p.id,'on'],r=>p.status==='停用'?`${p.name}恢復使用了，原本的裝置可以直接打開。`:sentText(p,p.email,r));
+  else if(act==='off2')run(p,'staffSet',[p.id,'off'],()=>`${p.name||p.email} 已停用。`);
+  else if(act==='del2')run(p,'staffDelete',[p.id],()=>`${p.name||p.email} 已刪除。`);
+  else if(act==='send'){
+    const to=draft.trim();
+    if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)){msg={id:p.id,t:'信箱格式不對',bad:1};render();return;}
+    if(to.toLowerCase()!==p.email.toLowerCase()&&to!==mailOk&&YH_MAILFIX(to)){msg={id:p.id,t:'請先確認上面的信箱',bad:1};render();return;}
+    run(p,'staffSend',[p.id,to],r=>sentText(p,to,r));
+  }
+});
+/* 打字時不重畫整頁（游標才不會跑掉），只換按鈕文字；離開欄位時再檢查有沒有打錯 */
+$('list').addEventListener('input',e=>{if(e.target.id!=='em')return;draft=e.target.value;const p=P.find(x=>x.id===open);$('fix').innerHTML='';document.querySelector('[data-act=send]').textContent=sendText(p,draft.trim().toLowerCase()!==p.email.toLowerCase());});
+$('list').addEventListener('change',e=>{if(e.target.id!=='em')return;const v=draft.trim(),p=P.find(x=>x.id===open);$('fix').innerHTML=fixBox(v.toLowerCase()!==p.email.toLowerCase()&&v!==mailOk?YH_MAILFIX(v):'');});
+$('list').addEventListener('toggle',e=>{if(e.target.id==='off'&&!$('q').value)offOpen=e.target.open;},true);
+$('q').addEventListener('input',()=>{open='';ask='';render();});
+load().catch(e=>{$('list').innerHTML=`<div class="muted">${esc(errText(e))}</div>`;});
+</script>
+</body>
+</html>
