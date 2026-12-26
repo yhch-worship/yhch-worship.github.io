@@ -166,6 +166,7 @@
       '<div style="font-size:14px;color:#5C5953;letter-spacing:.2em;padding-bottom:10px;border-bottom:1px solid #1A1A1A">申請使用</div>' +
       '<label style="' + lab + '">名字<input name="name" maxlength="20" autocomplete="name" style="' + inp + '"></label>' +
       '<label style="' + lab + '">信箱（個人連結會寄到這裡）<input name="email" type="email" maxlength="80" autocomplete="email" inputmode="email" style="' + inp + '"></label>' +
+      '<div id="yhMail" role="alert" hidden style="margin-top:12px;padding:12px 14px;border-left:3px solid #C24E36;background:#FBF1EC;font-size:16px"></div>' +
       '<div style="' + lab + '">負責什麼（可以多選）</div>' +
       '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">' + INSTS.map(function (x) {
         return '<label style="' + chip + '"><input type="checkbox" name="inst" value="' + e_(x) + '" style="accent-color:#0F7C73;width:18px;height:18px;margin:0">' + e_(x) + '</label>';
@@ -176,19 +177,52 @@
       '<button style="margin-top:14px;width:100%;min-height:52px;font-size:17px;letter-spacing:.16em;border:1px solid #0F7C73;border-radius:0;background:#0F7C73;color:#fff;font-family:inherit;cursor:pointer">送出申請</button>' +
       '</form></div>';
   }
+  /* 信箱 @ 後面打錯的提醒：跟常見網域只差一兩個字就問一下（gamil.com → gmail.com），不會自動改 */
+  var MAILS = ['gmail.com', 'yahoo.com.tw', 'yahoo.com', 'hotmail.com', 'outlook.com', 'icloud.com'];
+  var MAILS_OK = ['hotmail.com.tw', 'outlook.com.tw', 'ymail.com', 'mail.com', 'email.com', 'yahoo.com.hk', 'yahoo.com.sg', 'yahoo.com.cn'];   /* 很像但真的有的網域，不問 */
+  function typos_(a, b) {   /* 差幾個字；相鄰兩字對調算一個 */
+    var d = [], i, j;
+    for (i = 0; i <= a.length; i++) { d[i] = [i]; for (j = 1; j <= b.length; j++) d[i][j] = i ? Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1), i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1] ? d[i - 2][j - 2] + 1 : 99) : j; }
+    return d[a.length][b.length];
+  }
+  function mailFix_(email) {   /* 回傳建議的信箱；看起來沒問題就回傳空字串 */
+    var at = email.lastIndexOf('@'), dom = email.slice(at + 1).toLowerCase(), best = '', n = 3;
+    if (at < 1 || !dom || MAILS.indexOf(dom) >= 0 || MAILS_OK.indexOf(dom) >= 0) return '';
+    if (dom === 'gmail.com.tw' || dom === 'icloud.com.tw') best = dom.slice(0, -3);
+    else MAILS.forEach(function (m) { var k = typos_(dom, m); if (k < n) { n = k; best = m; } });
+    return best && email.slice(0, at + 1) + best;
+  }
   function bindApply() {
     var f = document.getElementById('yhApply'); if (!f) return;
+    var tip = document.getElementById('yhMail'), sure = '';
+    function checkMail() {   /* 要提醒就顯示並回傳 true */
+      var v = f.email.value.trim(), fix = v === sure ? '' : mailFix_(v);
+      tip.hidden = !fix; if (!fix) { tip.innerHTML = ''; return false; }
+      var b = 'display:block;width:100%;min-height:48px;margin-top:10px;padding:8px 12px;border:1px solid #0F7C73;border-radius:0;font-size:16px;line-height:1.4;font-family:inherit;cursor:pointer;overflow-wrap:anywhere;';
+      tip.innerHTML = '信箱是不是打錯了？<br>你填的是 <b style="overflow-wrap:anywhere">' + e_(v) + '</b>' +
+        '<button type="button" data-fix="' + e_(fix) + '" style="' + b + 'background:#0F7C73;color:#fff">改成 ' + e_(fix) + '</button>' +
+        '<button type="button" data-fix="" style="' + b + 'background:transparent;color:#0F7C73">沒有打錯</button>';
+      return true;
+    }
+    f.email.addEventListener('change', checkMail);
+    f.email.addEventListener('input', function () { tip.hidden = true; });
+    tip.addEventListener('click', function (ev) {
+      var b = ev.target.closest('button'); if (!b) return;
+      if (b.dataset.fix) f.email.value = b.dataset.fix; else sure = f.email.value.trim();
+      tip.hidden = true; document.getElementById('yhErr').textContent = '';
+    });
     f.addEventListener('change', function () {
       var o = f.querySelector('input[value="其他"]').checked; f.other.style.display = o ? 'block' : 'none';
       [].forEach.call(f.querySelectorAll('input[name=inst]'), function (c) { c.parentNode.style.borderColor = c.checked ? '#0F7C73' : '#B9B5AC'; c.parentNode.style.background = c.checked ? '#E6F2F0' : 'transparent'; });
     });
     f.addEventListener('submit', function (ev) {
       ev.preventDefault();
-      var err = document.getElementById('yhErr'), btn = f.querySelector('button');
+      var err = document.getElementById('yhErr'), btn = f.querySelector('button:not([type])');
       var inst = [].filter.call(f.querySelectorAll('input[name=inst]'), function (c) { return c.checked && c.value !== '其他'; }).map(function (c) { return c.value; });
       var o = { name: f.name.value.trim(), email: f.email.value.trim(), inst: inst, other: f.querySelector('input[value="其他"]').checked ? f.other.value.trim() : '', hp: f.website.value };
       if (!o.name) { err.textContent = '請填名字'; return; }
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(o.email)) { err.textContent = '信箱格式不對'; return; }
+      if (checkMail()) { err.textContent = '請先確認上面的信箱'; tip.scrollIntoView({ block: 'center' }); return; }
       if (!inst.length && !o.other) { err.textContent = '請選負責什麼（選「其他」的話請寫一下）'; return; }
       err.textContent = ''; btn.disabled = true; btn.textContent = '送出中…';
       post({ name: 'apply', args: [o] }).then(function () {
